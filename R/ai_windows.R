@@ -10,6 +10,9 @@
 #' @param ... Request options such as base_url, stream and max_tokens.
 #' @return Invisibly, a web-window handle with url and close(), or a Tk toplevel.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exaone'),data=NULL,
                       prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,
                       initial_response=NULL,engine=c('web','tk'),launch=TRUE,...) {
@@ -18,6 +21,19 @@ ai_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exao
   .ai_web_window(provider,data,prompt,model,api_key,initial_response,launch,...)
 }
 
+#' Start a legacy Tcl/Tk AI question window
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param data Optional analysis data or fitted analysis result.
+#' @param prompt User instructions or follow-up question.
+#' @param model Model identifier.
+#' @param api_key Session-only API credential.
+#' @param initial_response Optional Markdown restored without making an AI request.
+#' @param ... Additional generation or window options.
+#' @return A Tcl/Tk toplevel window invisibly.
+#' @keywords internal
+#' @noRd
  .ai_tk_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exaone'),
                       data=NULL,prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,initial_response=NULL,...) {
   provider <- match.arg(provider)
@@ -201,18 +217,30 @@ ai_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exao
 #' @param data 선택적 분석 결과
 #' @param ... ai_window 옵션
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @return A question-window handle invisibly; see [ai_window()].
 ollama_window <- function(data = NULL, ...) ai_window('ollama', data = data, ...)
 
 #' LM Studio 전용 질문창
 #' @param data 선택적 분석 결과
 #' @param ... ai_window 옵션
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @return A question-window handle invisibly; see [ai_window()].
 lmstudio_window <- function(data = NULL, ...) ai_window('lmstudio', data = data, ...)
 
 #' Google AI Studio 전용 질문창 (API 키 마스킹 입력)
 #' @param data 선택적 분석 결과
 #' @param ... ai_window 옵션
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @return A question-window handle invisibly; see [ai_window()].
 aistudio_window <- function(data = NULL, ...) ai_window('aistudio', data = data, ...)
 
 
@@ -223,6 +251,9 @@ aistudio_window <- function(data = NULL, ...) ai_window('aistudio', data = data,
 #' @param ... 해당 제공자 함수에 전달할 추가 인수
 #' @return AI 답변 문자열 (invisible)
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_viewer <- function(data = NULL, prompt = NULL,
                       provider = c('lmstudio', 'ollama', 'aistudio', 'lemonade', 'exaone'), ...) {
   provider <- match.arg(provider)
@@ -234,6 +265,10 @@ ai_viewer <- function(data = NULL, prompt = NULL,
 #' @param data Optional analysis data.
 #' @param ... Options passed to ai_window.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @return A question-window handle invisibly; see [ai_window()].
 lemonade_window <- function(data=NULL,...) ai_window('lemonade',data=data,...)
 
 #' Open an LG EXAONE question window
@@ -243,6 +278,9 @@ lemonade_window <- function(data=NULL,...) ai_window('lemonade',data=data,...)
 #' @param max_tokens Output budget including reasoning (default 16384).
 #' @return A window handle invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 exaone_window <- function(data=NULL,reasoning_effort='low',temperature=1,max_tokens=16384L,...) {
   ai_window('exaone',data=data,reasoning_effort=reasoning_effort,
     temperature=temperature,max_tokens=max_tokens,...)

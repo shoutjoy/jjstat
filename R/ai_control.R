@@ -1,6 +1,13 @@
 
 # A tiny local stop endpoint serviced by the existing nonblocking receive loop.
 # It never reads/writes user files and accepts only a per-viewer random URL token.
+#' Create cancellation controls for an AI request
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param console_handler Optional callback for console bridge actions.
+#' @return A request control handle.
+#' @keywords internal
+#' @noRd
 .ai_control <- function(console_handler=NULL) {
   listener <- NULL
   first <- 35000L + as.integer((as.numeric(Sys.time())*1000+Sys.getpid()) %% 20000)
@@ -79,6 +86,9 @@
 #' This function is useful in callbacks or a Tcl/Tk control; it cannot run from a busy console.
 #' @return Whether an active request was marked for cancellation, invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_stop <- function() {
   state <- .ai_state()
   if(!isTRUE(state$busy)) return(invisible(FALSE))
@@ -87,6 +97,12 @@ ai_stop <- function() {
 }
 
 # A persistent main-session bridge: only inserts code; it never evaluates model output.
+#' Start the local R console bridge
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The local console bridge URL, or NULL outside a supported RStudio session.
+#' @keywords internal
+#' @noRd
 .ai_console_bridge <- function() {
   if(!requireNamespace('rstudioapi',quietly=TRUE)||!rstudioapi::isAvailable()||!requireNamespace('later',quietly=TRUE))return(NULL)
   st <- .ai_state()

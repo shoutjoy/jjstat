@@ -2,6 +2,12 @@
 # Recommended packages: install.packages(c('jsonlite','processx','commonmark','rstudioapi','later'))
 # Standalone script: source('ai_clients.R', encoding='UTF-8')
 
+#' Check required AI client packages
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return No value; errors if a required package is missing.
+#' @keywords internal
+#' @noRd
 .ai_require <- function() {
   for (p in c('jsonlite', 'processx')) {
     if (!requireNamespace(p, quietly = TRUE))
@@ -9,12 +15,27 @@
   }
 }
 
+#' Locate the curl executable
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The curl executable path.
+#' @keywords internal
+#' @noRd
 .ai_curl <- function() {
   bin <- Sys.which(if (.Platform$OS.type == 'windows') 'curl.exe' else 'curl')
   if (!nzchar(bin)) stop('curl \uc2e4\ud589 \ud30c\uc77c\uc744 PATH\uc5d0\uc11c \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.', call. = FALSE)
   unname(bin)
 }
 
+#' Serialize analysis data for an AI prompt
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param x Input data or text.
+#' @param max_rows Maximum number of data rows included in the prompt.
+#' @param max_chars Maximum number of data characters included in the prompt.
+#' @return A character string representing the input data.
+#' @keywords internal
+#' @noRd
 .ai_text <- function(x, max_rows = 100L, max_chars = 30000L) {
   if (is.null(x)) return(NULL)
   if (is.data.frame(x)) {
@@ -47,6 +68,16 @@
   '\ucd94\ub860\uc758 \ud55c\uacc4\uc640 \ubcf4\uace0 \uac00\ub2a5\ud55c \uacb0\uacfc\ub97c \uad6c\ubd84\ud55c\ub2e4.'
 )
 
+#' Build an AI question from data and instructions
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param data Optional analysis data or fitted analysis result.
+#' @param prompt User instructions or follow-up question.
+#' @param max_rows Maximum number of data rows included in the prompt.
+#' @param max_chars Maximum number of data characters included in the prompt.
+#' @return A list containing the composed user message and original question.
+#' @keywords internal
+#' @noRd
 .ai_prompt <- function(data, prompt, max_rows, max_chars) {
   if (is.null(prompt) && is.character(data) && length(data) == 1L) {
     prompt <- data
@@ -73,6 +104,12 @@
   file.path(base, 'assets', 'katex')
 })
 
+#' Locate bundled math rendering assets
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The math asset directory path.
+#' @keywords internal
+#' @noRd
 .ai_math_dir <- function() {
   env <- environment(.ai_math_dir)
   if (isNamespace(env))
@@ -82,6 +119,13 @@
                 winslash = '/', mustWork = TRUE)
 }
 
+#' Escape text for AI HTML output
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param x Input data or text.
+#' @return An HTML-escaped character vector.
+#' @keywords internal
+#' @noRd
 .ai_html_escape <- function(x) {
   for (pair in list(c('&', '&amp;'), c('<', '&lt;'), c('>', '&gt;'),
                     c('"', '&quot;'), c("'", '&#39;')))
@@ -91,6 +135,13 @@
 
 # Accept paired ** delimiters regardless of adjacent Korean text or punctuation.
 # Code fences/spans, indented code, HTML tags and escaped stars retain their source.
+#' Normalize relaxed Markdown bold syntax
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param x Input data or text.
+#' @return Normalized Markdown text.
+#' @keywords internal
+#' @noRd
 .ai_relaxed_bold <- function(x) {
   protected <- "(?m:^[ ]{0,3}(?<fence>`{3,}|~{3,})[^\\n]*\\n[\\s\\S]*?^[ ]{0,3}\\k<fence>[~`]*[ \\t]*(?:\\n|$))|(?m:^[ ]{0,3}(?:`{3,}|~{3,})[^\\n]*(?:\\n[\\s\\S]*)?\\z)|(?m:^(?: {4}|\\t)[^\\n]*(?:\\n|$))|(?<ticks>`+)[^`]*?(?:`(?!\\k<ticks>)[^`]*)*?\\k<ticks>(?!`)|<[^>\\n]+>|\\\\."
   pattern <- paste0("(?:",protected,")(*SKIP)(*F)|(?<![\\\\*])\\*\\*(?!\\*)[^\\r\\n]+?\\*\\*(?!\\*)")
@@ -116,6 +167,13 @@
 
 # Protect TeX before commonmark consumes backslashes, underscores and table pipes.
 # Code fences, code spans, indented code and HTML tags take precedence over math.
+#' Render AI Markdown and mathematics as HTML
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param x Input data or text.
+#' @return Rendered HTML text.
+#' @keywords internal
+#' @noRd
 .ai_markdown_html <- function(x) {
   if (!requireNamespace('commonmark', quietly = TRUE))
     stop('Viewer Markdown \ub80c\ub354\ub9c1\uc5d0 commonmark \ud328\ud0a4\uc9c0\uac00 \ud544\uc694\ud569\ub2c8\ub2e4: install.packages("commonmark")', call. = FALSE)
@@ -168,6 +226,14 @@
 }
 
 # Live Markdown Viewer. HTML is isolated in a sandboxed iframe (scripts disabled).
+#' Create a live AI Markdown Viewer
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param title Window title.
+#' @param question Original user question.
+#' @return A handle with functions for updating the live Viewer.
+#' @keywords internal
+#' @noRd
 .ai_viewer <- function(title, question) {
   if (!requireNamespace('rstudioapi', quietly = TRUE) ||
       !rstudioapi::isAvailable())
@@ -232,6 +298,13 @@
        is_stopped=control$stopped,close=shutdown)
 }
 
+#' Create a legacy AI response popup
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param title Window title.
+#' @return A handle for updating the response popup.
+#' @keywords internal
+#' @noRd
 .ai_popup <- function(title) {
   if (!capabilities('tcltk') || !requireNamespace('tcltk', quietly = TRUE))
     stop('\ucc3d \uae30\ub2a5\uc740 Tcl/Tk \uc9c0\uc6d0 R \ud658\uacbd\uc5d0\uc11c\ub9cc \uc774\uc6a9 \uac00\ub2a5\ud569\ub2c8\ub2e4.', call. = FALSE)
@@ -262,6 +335,19 @@
   list(top = top, push = push)
 }
 
+#' Parse provider response events and dispatch callbacks
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param event Provider response event text.
+#' @param provider AI provider name.
+#' @param stream Whether to stream the response.
+#' @param show Callback receiving generated text.
+#' @param finish Callback receiving the completion reason.
+#' @param usage Callback receiving token usage.
+#' @param activity Callback receiving the current response stage.
+#' @return No value; response fragments and metadata are delivered through callbacks.
+#' @keywords internal
+#' @noRd
 .ai_parse <- function(event, provider, stream, show, finish = function(reason) NULL, usage = function(info) NULL, activity = function(stage) NULL) {
   if (stream && provider != 'ollama') {
     if (!startsWith(event, 'data:')) return(FALSE)
@@ -310,6 +396,14 @@
 
 
 # Normalize provider counters without estimating tokens from character counts.
+#' Extract provider token usage
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param obj Decoded provider response.
+#' @param provider AI provider name.
+#' @return A list of available token usage metrics.
+#' @keywords internal
+#' @noRd
 .ai_usage <- function(obj, provider) {
   number <- function(...) {
     for (x in list(...)) if (is.numeric(x) && length(x)==1L && is.finite(x) && x>=0) return(as.numeric(x))
@@ -335,6 +429,14 @@
   }
   result[!vapply(result,is.null,logical(1))]
 }
+#' Finalize elapsed time and AI usage metrics
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param metrics Usage metrics or a function returning them.
+#' @param elapsed Elapsed request time in seconds.
+#' @return A list of finalized usage and timing metrics.
+#' @keywords internal
+#' @noRd
 .ai_finalize_metrics <- function(metrics,elapsed) {
   metrics$elapsed_seconds <- elapsed
   if (!is.null(metrics$server_rate)) {
@@ -346,6 +448,15 @@
   }
   metrics
 }
+#' Format AI progress metrics
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param metrics Usage metrics or a function returning them.
+#' @param elapsed Elapsed request time in seconds.
+#' @param final Whether to format final metrics.
+#' @return Formatted progress text.
+#' @keywords internal
+#' @noRd
 .ai_metric_text <- function(metrics,elapsed=0,final=FALSE) {
   if(is.null(metrics)) metrics <- list()
   missing <- if(final) '\ubbf8\uc81c\uacf5' else '--'
@@ -363,6 +474,14 @@
   paste0('Context = ',count(m$input_tokens),' | Output = ',output,' | ',rate)
 }
 # Completion length is unknown: percentages below 100 are explicitly estimates.
+#' Create an AI console progress reporter
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param enabled Whether progress reporting is enabled.
+#' @param metrics Usage metrics or a function returning them.
+#' @return A list with update and elapsed-time callbacks.
+#' @keywords internal
+#' @noRd
 .ai_console_progress <- function(enabled = TRUE, metrics = function() list()) {
   started <- proc.time()[['elapsed']]
   last_draw <- -Inf
@@ -398,6 +517,37 @@
   list(update = update, elapsed = elapsed_time)
 }
 
+#' Send one AI generation request
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param data Optional analysis data or fitted analysis result.
+#' @param prompt User instructions or follow-up question.
+#' @param model Model identifier.
+#' @param base_url AI server address.
+#' @param api_key Session-only API credential.
+#' @param stream Whether to stream the response.
+#' @param window Whether to open a legacy text window.
+#' @param viewer Whether to display the live RStudio Viewer.
+#' @param echo Whether to print response text to the console.
+#' @param on_chunk Optional callback receiving each text fragment.
+#' @param system_prompt System instructions sent to the model.
+#' @param temperature Sampling temperature.
+#' @param max_tokens Maximum output token budget per request.
+#' @param max_rows Maximum number of data rows included in the prompt.
+#' @param max_chars Maximum number of data characters included in the prompt.
+#' @param timeout Request timeout in seconds.
+#' @param retries Maximum number of retries.
+#' @param retry_wait Delay in seconds between retries.
+#' @param progress Whether to display request progress.
+#' @param history Conversation messages.
+#' @param .view Existing live Viewer handle.
+#' @param include_usage Whether to request token usage information.
+#' @param on_status Optional callback receiving request status.
+#' @param reasoning_effort Provider reasoning intensity.
+#' @return Response text invisibly, with completion and metrics attributes.
+#' @keywords internal
+#' @noRd
 .ai_send_once <- function(provider, data = NULL, prompt = NULL, model = NULL,
                      base_url = NULL, api_key = NULL,
                      stream = TRUE, window = FALSE, viewer = TRUE, echo = NULL,

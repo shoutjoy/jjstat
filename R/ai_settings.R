@@ -1,4 +1,10 @@
 # Settings and credentials live in session options, never in package objects.
+#' Get or initialize session-local AI state
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The session state environment.
+#' @keywords internal
+#' @noRd
 .ai_state <- function() {
   state <- getOption('jjstat.ai.state')
   if (!is.environment(state)) {
@@ -10,14 +16,41 @@
   }
   state
 }
+#' Locate the AI settings file
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The AI settings file path.
+#' @keywords internal
+#' @noRd
 .ai_config_file <- function() file.path(tools::R_user_dir('jjstat', 'config'), 'ai-settings.rds')
+#' Get default settings for an AI provider
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @return A list containing default address and model.
+#' @keywords internal
+#' @noRd
 .ai_defaults <- function(provider) switch(provider,
   ollama = list(base_url = 'http://127.0.0.1:11434', model = ''),
   lmstudio = list(base_url = 'http://127.0.0.1:5678', model = ''),
   lemonade = list(base_url = 'http://127.0.0.1:13305/api/v1', model = ''),
   exaone = list(base_url = 'https://api.exaone.ai/v1', model = 'k-exaone_v2.5'),
   aistudio = list(base_url = 'https://generativelanguage.googleapis.com/v1beta', model = ''))
+#' Validate an AI provider name
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @return A validated provider name.
+#' @keywords internal
+#' @noRd
 .ai_provider <- function(provider) match.arg(provider, c('ollama','lmstudio','aistudio','lemonade','exaone'))
+#' Resolve AI settings and session credentials
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @return A list containing resolved settings and credentials.
+#' @keywords internal
+#' @noRd
 .ai_config <- function(provider) {
   provider <- .ai_provider(provider); state <- .ai_state()
   stored <- state$config[[provider]]
@@ -28,6 +61,14 @@
   cfg$api_key <- key
   cfg
 }
+#' Validate a server address and optional port
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param base_url AI server address.
+#' @param port Optional local server port override.
+#' @return A validated server URL.
+#' @keywords internal
+#' @noRd
 .ai_base <- function(base_url, port = NULL) {
   if (!is.character(base_url) || length(base_url) != 1L || is.na(base_url) ||
       !grepl('^https?://[^/?#@[:space:]]+', base_url) || grepl('[?#@[:cntrl:]]', base_url))
@@ -44,7 +85,23 @@
   }
   base_url
 }
+#' Resolve an AI server root address
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param base_url AI server address.
+#' @return The server root URL.
+#' @keywords internal
+#' @noRd
 .ai_root <- function(base_url) sub('/(?:api/)?v[0-9]+$|/api$', '', sub('/+$','',base_url), perl = TRUE)
+#' Build an AI provider endpoint URL
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param base_url AI server address.
+#' @param endpoint Provider endpoint path.
+#' @return The complete endpoint URL.
+#' @keywords internal
+#' @noRd
 .ai_url <- function(provider, base_url, endpoint) {
   base_url <- .ai_base(base_url)
   if (provider == 'ollama') return(paste0(sub('/api$','',base_url), '/api/', endpoint))
@@ -53,6 +110,17 @@
     base_url <- paste0(base_url, if (provider == 'lemonade') '/api/v1' else '/v1')
   paste0(base_url, '/', endpoint)
 }
+#' Update AI settings and optionally persist non-secret fields
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param base_url AI server address.
+#' @param model Model identifier.
+#' @param api_key Session-only API credential.
+#' @param save Whether to persist address and model without credentials.
+#' @return NULL invisibly.
+#' @keywords internal
+#' @noRd
 .ai_save_config <- function(provider, base_url, model, api_key, save = FALSE) {
   provider <- .ai_provider(provider); state <- .ai_state()
   base_url <- .ai_base(base_url)
@@ -73,9 +141,25 @@
 #' @param provider Provider name.
 #' @return A list containing address, model, and whether an API key is set.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @examples
+#' ai_settings('lmstudio')
 ai_settings <- function(provider = 'lmstudio') {
   cfg <- .ai_config(provider); cfg$api_key_set <- nzchar(cfg$api_key); cfg$api_key <- NULL; cfg
 }
+#' Perform a JSON request to an AI server
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param url Request URL.
+#' @param payload Optional JSON request body.
+#' @param api_key Session-only API credential.
+#' @param timeout Request timeout in seconds.
+#' @return The decoded JSON response.
+#' @keywords internal
+#' @noRd
 .ai_http <- function(provider, url, payload = NULL, api_key = '', timeout = 30) {
   .ai_require(); .ai_base(sub('[?].*$', '', url))
   files <- c(tempfile(fileext='.json'),tempfile(fileext='.conf'),tempfile(fileext='.body'))
@@ -122,6 +206,9 @@ ai_settings <- function(provider = 'lmstudio') {
 #' @param details Return identifiers and load-state columns.
 #' @return Character model IDs, or a data frame when details is TRUE.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_models <- function(provider = 'lmstudio', base_url = NULL, api_key = NULL, details = FALSE) {
   provider <- .ai_provider(provider); cfg <- .ai_config(provider)
   if(is.null(base_url)) base_url <- cfg$base_url
@@ -175,8 +262,11 @@ ai_models <- function(provider = 'lmstudio', base_url = NULL, api_key = NULL, de
 #' @param base_url Server address.
 #' @param api_key Optional API key.
 #' @param timeout Model loading timeout in seconds.
-#' @return Server response invisibly. AI Studio returns availability, not a local load.
+#' @return Server response invisibly. AI Studio and EXAONE return availability, not a local load.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_load_model <- function(provider, model, base_url=NULL, api_key=NULL, timeout=300) {
   provider <- .ai_provider(provider); cfg <- .ai_config(provider)
   if(is.null(base_url)) base_url <- cfg$base_url
@@ -202,6 +292,9 @@ ai_load_model <- function(provider, model, base_url=NULL, api_key=NULL, timeout=
 #' @param api_key Optional API key.
 #' @return Generated test text invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_test_connection <- function(provider,model=NULL,base_url=NULL,api_key=NULL) {
   provider <- .ai_provider(provider); cfg <- .ai_config(provider)
   if(is.null(model) || !nzchar(model)) model <- cfg$model
@@ -213,6 +306,19 @@ ai_test_connection <- function(provider,model=NULL,base_url=NULL,api_key=NULL) {
     viewer=FALSE,stream=FALSE,echo=FALSE,progress=FALSE,max_tokens=if(provider=='exaone')2048L else 128L,timeout=90L,retries=0L),extra))
   invisible(as.character(text))
 }
+#' Configure an AI provider programmatically or with Tcl/Tk
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param base_url AI server address.
+#' @param port Optional local server port override.
+#' @param model Model identifier.
+#' @param api_key Session-only API credential.
+#' @param open Whether to open the settings window.
+#' @param save Whether to persist address and model without credentials.
+#' @return A Tcl/Tk window or safe settings invisibly.
+#' @keywords internal
+#' @noRd
 .ai_setting <- function(provider,base_url=NULL,port=NULL,model=NULL,api_key=NULL,open=TRUE,save=FALSE) {
   provider <- .ai_provider(provider); cfg <- .ai_config(provider)
   if(!is.null(base_url)) cfg$base_url <- base_url

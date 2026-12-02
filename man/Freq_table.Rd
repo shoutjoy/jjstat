@@ -2,7 +2,7 @@
 % Please edit documentation in R/Freq_table.R
 \name{Freq_table}
 \alias{Freq_table}
-\title{Frequency analysis table}
+\title{Frequency Analysis Table with Safe Error Handling}
 \usage{
 Freq_table(
   data,
@@ -30,127 +30,155 @@ Freq_table(
 )
 }
 \arguments{
-\item{data}{data.frame}
+\item{data}{A data frame or an atomic vector.}
 
-\item{...}{data.frame col names}
+\item{...}{Column name, either quoted or unquoted.
+Only one variable is supported.}
 
-\item{prop}{proportion value, default TRUE}
+\item{prop}{Logical; include percentages in graph labels.
+Default is FALSE. The result table always includes percentages.}
 
-\item{plot}{plot defualt false}
+\item{plot}{Logical; display the bar plot. Default is FALSE.}
 
-\item{angle}{angle = 0}
+\item{angle}{Angle of category axis labels. Default is 0.}
 
-\item{size_text}{default 3, bargraph text}
+\item{size_text}{Size of bar labels. Default is 4.}
 
-\item{size_axis}{default 12, axis test}
+\item{size_axis}{Size of axis tick labels. Default is 10.}
 
-\item{vjust}{default -0.5}
+\item{vjust}{Vertical justification of bar labels.}
 
-\item{hjust}{default -0.5}
+\item{hjust}{Horizontal justification of bar labels.}
 
-\item{yadd}{default 0.8}
+\item{yadd}{Additional space above the maximum frequency.}
 
-\item{legend.position}{legend.position="" none. top, bottom, left, right}
+\item{legend.position}{Legend position.
+An empty string hides the legend.}
 
-\item{reorder}{reorder Sorting Graph Arrays}
+\item{reorder}{Logical; reorder categories by frequency.}
 
-\item{wt}{weight}
+\item{wt}{Character; name of a frequency weight column.
+Weights must be finite, non-negative integers.}
 
-\item{na.rm}{TRUE}
+\item{na.rm}{Logical; remove missing and blank values.}
 
-\item{na_treatment}{"무응답", # 결측값 대체값}
+\item{na_treatment}{Character; replacement label for missing values.}
 
-\item{remove_rows}{Enter the number of rows to hide and they will be removed}
+\item{remove_rows}{Integer vector specifying rows to exclude
+from the frequency table.}
 
-\item{add_row_sum}{default FALSE, Sum excluding removed rows}
+\item{add_row_sum}{Logical; append a total row.}
 
-\item{xlab}{xalb = "Category",}
+\item{xlab}{Category axis title.}
 
-\item{flip}{FALSE}
+\item{flip}{Logical; create a horizontal bar plot.}
 
-\item{size_axis_title}{default 12,}
+\item{size_axis_title}{Size of axis titles.}
 
-\item{sort_bar}{TRUE(default)}
+\item{sort_bar}{Logical; sort bars by frequency.}
 
-\item{type}{default  "res",  all, res=data, g=plot=graph}
+\item{type}{Output type: "res", "data", "all",
+"graph_data", "g", "plot", or "graph".}
 }
 \value{
-Freqency table
+Depending on the type argument, returns a tibble,
+a ggplot object, or a list containing the result table,
+graph data, and plot.
+
+If an error occurs, an English diagnostic message is displayed
+and NULL is returned invisibly.
 }
 \description{
-Frequency analysis table
+Generates a frequency distribution table and an optional bar plot
+from a vector or a selected column in a data frame.
+}
+\details{
+Invalid inputs are handled internally using tryCatch().
+Instead of entering the debugging mode, the function displays
+an informative English message and returns NULL invisibly.
+
+
+The function validates the input data, selected variable,
+frequency weights, missing values, and output options.
+
+Missing values and blank strings are either removed or replaced
+according to the na.rm argument.
+
+Weighted frequencies are calculated directly without expanding
+the original data frame.
+
+Percentages are recalculated after excluding selected rows.
 }
 \examples{
-\dontrun{
-#사용방법
-eduteck_s\%>\% Freq_table("Q9", prop=TRUE, add_row_sum = TRUE)
 
-eduteck_s$Q9 \%>\% Freq_table(prop=TRUE, add_row_sum = TRUE, na.rm= TRUE)
-eduteck_s$Q9 \%>\% Freq_table(prop=TRUE, add_row_sum = TRUE, na.rm=FALSE)
+# Example 1: Character vector
+x <- c("A", "B", "A", "C", "B", "A")
+Freq_table(x)
 
-Mtcars = mtcars
-Mtcars$am = factor(Mtcars$am, levels=c(0,1), labels= c("automatic","manual" ))
-Mtcars$vs  = factor(Mtcars$vs, levels=c(0,1), labels= c("V-shaped","straight" ))
-Mtcars$cyl  = factor(Mtcars$cyl, levels=c(4,6,8), labels= c("cyl-4","cyl-6","cyl-8"))
+# Example 2: Numeric vector
+Freq_table(mtcars$cyl, prop = TRUE)
 
-#vector variables
-Freq_table(c("a","b","c","a","b","a","c","c","c"))
-Freq_table(c("a","b","c","a","b","a","c","c","c"), prop=TRUE)
-Freq_table(c("a","b","c","a","b","a","c","c","c"), plot=T)
+# Example 3: Quoted column name
+Freq_table(mtcars, "cyl")
 
+# Example 4: Unquoted column name
+Freq_table(mtcars, cyl)
 
-Mtcars \%>\% Freq_table("am")
-Mtcars \%>\% Freq_table("am", prop=F)
-Mtcars \%>\% Freq_table("vs", plot=FALSE)
+# Example 5: Factor data
+x <- factor(c("Male", "Female", "Male"))
+Freq_table(x)
 
-Mtcars \%>\% Freq_table("vs")
-Mtcars \%>\% Freq_table("vs","am")
+# Example 6: Missing values
+x <- c("A", "B", NA, "", "A")
+Freq_table(x, na.rm = TRUE)
 
-Mtcars \%>\% Freq_table("vs","am","cyl", type="all")
+# Example 7: Include missing values
+Freq_table(x, na.rm = FALSE,
+           na_treatment = "No response")
 
-#graph
-Mtcars \%>\% Freq_table("vs","am","cyl", type="g")
+# Example 8: Add total frequency
+Freq_table(x, add_row_sum = TRUE)
 
-##only graph
-Mtcars \%>\% Freq_table("vs","am","cyl", angle=90, type="g")
-Mtcars \%>\% Freq_table("vs","am","cyl", angle=90, reorder = TRUE, type="g")
-
-Mtcars \%>\% Freq_table("vs","am","cyl", angle=90, type="g")+ylim(0,14)
-Mtcars \%>\% Freq_table("vs","am","cyl", angle=90, reorder = TRUE, type="g")+ylim(0,14)
-
-Mtcars \%>\% Freq_table("vs","am") \%>\% arrange(am)
-Mtcars \%>\% Freq_table("vs","am") \%>\% arrange(vs)
-Mtcars \%>\% Freq_table("vs","am") \%>\% arrange(Freq)
-
-##when the data has already been aggregated once
-df_sample <- tribble(
-  ~name,    ~gender,   ~ sum,
-  "Max",    "male",       10,
-  "Sandra", "female",      1,
-  "Susan",  "female",      4)
-df_sample
-
-#weight frequency
-df_sample \%>\% unCount(sel = "sum") \%>\% Freq_table("gender")
-
-# this function
-df_sample \%>\% Freq_table("gender", wt="sum")
-#'
-# 데이터 생성
+# Example 9: Weighted frequency
 df <- data.frame(
-  term = c("", "10-20분", "20-30분", "30분 이상", "5-10분", "5분 이내"),
-  Freq = c(728, 222, 77, 120, 319, 135)
+  gender = c("Male", "Female", "Female"),
+  weight = c(10, 5, 4)
 )
+Freq_table(df, "gender", wt = "weight")
 
-# 기본 그래프
-Freq_table(df, term, prop = TRUE, remove_rows = 1, add_row_sum = FALSE, plot = TRUE)
+# Example 10: Return graph
+Freq_table(mtcars, "cyl", type = "g")
 
-# xlab과 flip 옵션 사용
-Freq_table(df, term, prop = TRUE, remove_rows = 1, add_row_sum = TRUE, xlab = "응답 시간", flip = TRUE, plot = TRUE)
-#'
+# Example 11: Return all results
+result <- Freq_table(mtcars, "cyl", type = "all")
+result$result
+result$graph_data
+result$g
 
-#빈도분석 및 그래프
-Freq_table(eduteck2$Q9, prop=TRUE, remove_rows=1, add_row_sum=TRUE, vjust=-0.5,
-           plot=T, size_axis = 14, flip=FALSE, yadd=130, xlab="Eduteck Time", size_text = 6) #'
+# Example 12: Horizontal bar plot
+Freq_table(mtcars, "cyl",
+           flip = TRUE, prop = TRUE, type = "g")
+
+# Example 13: Invalid column name
+Freq_table(mtcars, "unknown_variable")
+
+# Example 14: NULL data
+Freq_table(NULL)
+
+# Example 15: Empty vector
+Freq_table(character(0))
+
+# Example 16: All missing values
+Freq_table(c(NA, NA, NA))
+
+# Example 17: Invalid row index
+Freq_table(mtcars, "cyl", remove_rows = 100)
+
+# Example 18: Invalid output type
+Freq_table(mtcars, "cyl", type = "unknown")
 }
+\seealso{
+\code{\link[dplyr]{count}},
+\code{\link[ggplot2]{ggplot}},
+\code{\link[base]{tryCatch}}
 }

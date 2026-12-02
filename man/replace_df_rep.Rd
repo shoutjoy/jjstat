@@ -2,72 +2,132 @@
 % Please edit documentation in R/replace_df_rep.R
 \name{replace_df_rep}
 \alias{replace_df_rep}
-\title{replace_df_repeated adation}
+\title{Replace Multiple Patterns in a Data Frame or Vector}
 \usage{
-replace_df_rep(data, ..., detect = TRUE, chr = TRUE)
+replace_df_rep(data, ..., detect = TRUE, chr = TRUE, exact = FALSE, col = NULL)
 }
 \arguments{
-\item{data}{data}
+\item{data}{A data frame or an atomic vector.}
 
-\item{...}{pattern and imputation}
+\item{...}{Alternating pairs of patterns and replacement values,
+or a single vector containing pattern-replacement pairs.}
 
-\item{detect}{detect TRUE in data, FALSE data}
+\item{detect}{Logical; if TRUE, uses replace_in_dataframe()
+for partial matching in data frames. If FALSE, uses
+replace_df(). Ignored when exact = TRUE.}
 
-\item{chr}{transformation fac  to chr}
+\item{chr}{Logical; if TRUE, converts factor variables
+to character variables. Default is TRUE.}
 
-\item{col}{A feature for selecting the column to apply, select col}
+\item{exact}{Logical; if TRUE, replaces only values that
+exactly match the entire pattern. If FALSE, performs
+the existing partial matching procedure.
+Default is FALSE.}
+
+\item{col}{Character or numeric vector specifying columns
+to be modified. If NULL, all columns are considered.
+Applicable only to data frames.}
 }
 \value{
-data
+A data frame or vector containing the replaced values.
+Original column names and row order are preserved.
 }
 \description{
-replace_df_repeated adation
+Replaces multiple patterns in a data frame or vector using
+either partial matching or exact matching.
+Exact matching prevents unintended substring replacements
+and cascading replacements when variable names overlap.
+}
+\details{
+When exact = TRUE, all patterns are matched simultaneously
+  against the original values using match().
+  This prevents cascading replacements.
+
+Exact matching is case-sensitive and whitespace-sensitive.
+Regular expression metacharacters are treated literally.
+
+In exact matching mode, numeric and other non-character
+  columns in a data frame are preserved.
+  Missing values are not replaced.
+
+If chr = FALSE, factor columns retain their factor class.
+  Factor levels with identical replacement values are merged.
 }
 \examples{
+# Example 1: Partial matching
+x <- c("gender", "child_gender", "age", "parent_age_birth")
+replace_df_rep(x, "gender", "성별")
 
-\dontrun{
-
-# Use case 1: Passing pattern-replacement string
-# pairs directly as variable arguments
-data <- data.frame(
-  col1 = c("aa", "bb", "cc"),
-  col2 = c("aa", "bb", "dd")
+# Example 2: Exact matching
+replace_df_rep(
+  x, "gender", "부모성별",
+  "child_gender", "자녀성별",
+  exact = TRUE
 )
 
-print("Before Replacement:")
-print(data)
-
-result1 <- replace_df_rep(data, "aa", "a1", "bb", "b1")
-print("After Replacement (direct arguments):")
-print(result1)
-
-# Use case 2: Passing as a single vector
-changes <- c("aa", "a1", "bb", "b1")
-result2 <- replace_df_rep(data, changes)
-print("After Replacement (vector):")
-print(result2)
-#'
-
-#'
-# 예시 데이터
-data <- data.frame(
-  Question = c("나는 나의 세 가지 가장 큰 약점을 열거할 수 있다.",
-   "나의 행동은 나의 핵심 가치를 반영한다.",
-   "나는 스스로 결정하기 전에 다른 사람들의 의견을 구한다."),
-  factor = c("자기", "자기", "자기"),
-  stringsAsFactors = FALSE
+# Example 3: Multiple patterns in a single vector
+changes <- c(
+  "gender", "부모 성별(gender)",
+  "age", "부모 연령(age)",
+  "child_gender", "자녀성별(child_gender)",
+  "parent_age_birth", "자녀출생시 부모연령(parent_age_birth)"
 )
 
-data
-replace_df_rep(data, "약점", "강점","행동","수행",
-"스스로","다른 사람이",  detect = TRUE)
-replace_df_rep(data, "약점",
-"강점","행동","수행",  detect = FALSE)
+replace_df_rep(x, changes, exact = TRUE)
 
+# Example 4: Data frame replacement
+dat <- data.frame(
+  Term = c("gender", "child_gender", "age"),
+  Level = c("남성", "여성", "20대"),
+  Freq = c(61, 430, 10)
+)
 
+replace_df_rep(dat, changes, exact = TRUE)
+
+# Example 5: Selected column replacement
+replace_df_rep(
+  dat, changes,
+  exact = TRUE,
+  col = "Term"
+)
+
+# Example 6: Prevent cascading replacements
+replace_df_rep(
+  c("A", "B", "C"),
+  "A", "B", "B", "C",
+  exact = TRUE
+)
+
+# Example 7: Preserve missing values
+replace_df_rep(
+  c("age", NA, "parent_age_birth"),
+  "age", "부모연령",
+  exact = TRUE
+)
+
+# Example 8: Preserve factor class
+x <- factor(c("남", "여", "남", NA))
+replace_df_rep(
+  x, "남", "남성", "여", "여성",
+  exact = TRUE, chr = FALSE
+)
+
+# Example 9: Recode survey response categories
+x <- c("외벌이", "싱글맘 외벌이", "맞벌이", "한부모")
+replace_df_rep(
+  x, "싱글맘 외벌이", "기타",
+  "한부모", "기타",
+  exact = TRUE
+)
+
+# Example 10: Replace literal special characters
+replace_df_rep(
+  c("a.b", "axb", "a.b.c"),
+  "a.b", "변경",
+  exact = TRUE
+)
 }
-
-
-
-
+\seealso{
+\code{\link[base]{match}},
+\code{\link[base]{gsub}}
 }

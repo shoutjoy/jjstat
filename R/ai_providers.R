@@ -10,6 +10,17 @@
 #' @param ... Generation options including max_tokens, auto_continue, and max_continuations.
 #' @return The accumulated answer invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @details Additional options include `max_tokens` (4096 by default),
+#'   `auto_continue` (TRUE), `max_continuations` (3), `temperature`,
+#'   `timeout`, `max_rows`, `max_chars`, and the `on_chunk` callback.
+#' @examples
+#' dontrun{
+#' ollama_setting(model = 'your-model', open = FALSE)
+#' ollama(mtcars, prompt = 'Explain these data', viewer = FALSE)
+#' }
 ollama <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
                      window=FALSE,viewer=TRUE,stream=TRUE,...) {
   .ai_chat('ollama',data=data,prompt=prompt,model=model,base_url=base_url,api_key=api_key,
@@ -24,6 +35,9 @@ ollama <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
 #' @param save Persist address and model only, never the key.
 #' @return A Tk window or safe settings invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ollama_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,open=TRUE,save=FALSE) {
   .ai_setting('ollama',base_url,port,model,api_key,open,save)
 }
@@ -40,6 +54,9 @@ ollama_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,open=
 #' @param ... Generation options including max_tokens, auto_continue, and max_continuations.
 #' @return The accumulated answer invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 lmstudio <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
                      window=FALSE,viewer=TRUE,stream=TRUE,...) {
   .ai_chat('lmstudio',data=data,prompt=prompt,model=model,base_url=base_url,api_key=api_key,
@@ -54,6 +71,9 @@ lmstudio <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL
 #' @param save Persist address and model only, never the key.
 #' @return A Tk window or safe settings invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 lmstudio_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,open=TRUE,save=FALSE) {
   .ai_setting('lmstudio',base_url,port,model,api_key,open,save)
 }
@@ -70,6 +90,9 @@ lmstudio_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,ope
 #' @param ... Generation options including max_tokens, auto_continue, and max_continuations.
 #' @return The accumulated answer invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 aistudio <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
                      window=FALSE,viewer=TRUE,stream=TRUE,...) {
   .ai_chat('aistudio',data=data,prompt=prompt,model=model,base_url=base_url,api_key=api_key,
@@ -84,6 +107,9 @@ aistudio <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL
 #' @param save Persist address and model only, never the key.
 #' @return A Tk window or safe settings invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 aistudio_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,open=TRUE,save=FALSE) {
   .ai_setting('aistudio',base_url,port,model,api_key,open,save)
 }
@@ -100,6 +126,9 @@ aistudio_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,ope
 #' @param ... Generation options including max_tokens, auto_continue, and max_continuations.
 #' @return The accumulated answer invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 lemonade <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
                      window=FALSE,viewer=TRUE,stream=TRUE,...) {
   .ai_chat('lemonade',data=data,prompt=prompt,model=model,base_url=base_url,api_key=api_key,
@@ -114,6 +143,9 @@ lemonade <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL
 #' @param save Persist address and model only, never the key.
 #' @return A Tk window or safe settings invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 lemonade_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,open=TRUE,save=FALSE) {
   .ai_setting('lemonade',base_url,port,model,api_key,open,save)
 }
@@ -127,6 +159,9 @@ lemonade_setting <- function(base_url=NULL,port=NULL,model=NULL,api_key=NULL,ope
 #'   Configure a session key with exaone_setting() or EXAONE_API_KEY.
 #' @return The accumulated final answer invisibly; reasoning is excluded.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 exaone <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
                    window=FALSE,viewer=TRUE,stream=TRUE,reasoning_effort='low',
                    temperature=1,max_tokens=16384L,...) {
@@ -139,6 +174,9 @@ exaone <- function(data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
 #' @details API keys remain session-only. EXAONE_API_KEY is also supported.
 #' @return A settings window or safe settings invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 exaone_setting <- function(api_key=NULL,open=TRUE,save=FALSE,
                            base_url=NULL,model=NULL) {
   .ai_setting('exaone',base_url=base_url,model=model,api_key=api_key,open=open,save=save)

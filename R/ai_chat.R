@@ -3,8 +3,38 @@
   '\uc774\ubbf8 \uc791\uc131\ud55c \uc81c\ubaa9\u00b7\ud45c\u00b7\ubb38\uc7a5\uc740 \ubc18\ubcf5\ud558\uc9c0 \ub9d0\uace0, \ub2eb\ud788\uc9c0 \uc54a\uc740 \ubb38\uc7a5\u00b7Markdown \ud45c\u00b7\ucf54\ub4dc\ube14\ub85d\uc744 \uc774\uc5b4\uc11c \uc644\uc131\ud558\ub77c.',
   '\uc6d0\ub798 \uc9c8\ubb38\uacfc \ubd84\uc11d \ub370\uc774\ud130 \ubc0f \ubb38\uccb4\ub97c \uc720\uc9c0\ud558\uace0, \uc774\uc5b4\uc4f0\uae30 \uc548\ub0b4 \ubb38\uad6c \uc5c6\uc774 \ubcf8\ubb38\ub9cc \ucd9c\ub825\ud558\ub77c.'
 )
+#' Detect a token-limited AI response
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param reason Provider completion reason.
+#' @return A logical value.
+#' @keywords internal
+#' @noRd
 .ai_truncated <- function(reason) !is.null(reason) && tolower(reason) %in%
   c('length','max_tokens','max_token','max_output_tokens')
+#' Run an AI conversation with continuation support
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param data Optional analysis data or fitted analysis result.
+#' @param prompt User instructions or follow-up question.
+#' @param model Model identifier.
+#' @param base_url AI server address.
+#' @param api_key Session-only API credential.
+#' @param viewer Whether to display the live RStudio Viewer.
+#' @param window Whether to open a legacy text window.
+#' @param stream Whether to stream the response.
+#' @param echo Whether to print response text to the console.
+#' @param on_chunk Optional callback receiving each text fragment.
+#' @param max_tokens Maximum output token budget per request.
+#' @param auto_continue Whether to continue automatically after a token limit.
+#' @param max_continuations Maximum number of automatic continuations.
+#' @param system_prompt System instructions sent to the model.
+#' @param .session Previous conversation state for a continuation.
+#' @param ... Additional generation or window options.
+#' @return The accumulated response invisibly.
+#' @keywords internal
+#' @noRd
 .ai_chat <- function(provider,data=NULL,prompt=NULL,model=NULL,base_url=NULL,api_key=NULL,
                      viewer=TRUE,window=FALSE,stream=TRUE,echo=NULL,on_chunk=NULL,max_tokens=4096L,
                      auto_continue=TRUE,max_continuations=3L,system_prompt=.ai_system,
@@ -106,6 +136,11 @@
 #' @param ... Options overriding the previous call, e.g. max_tokens or viewer.
 #' @return The complete accumulated response invisibly.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @details The default prompt asks the model to continue immediately after
+#'   the last received text while preserving the original data and style.
 ai_continue <- function(prompt=.ai_continue_prompt,provider=NULL,...) {
   last <- .ai_state()$last
   if(is.null(last) || !nzchar(last$text)) stop('\uc774\uc5b4 \uc4f8 \uc774\uc804 \uc751\ub2f5\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.')
@@ -117,6 +152,11 @@ ai_continue <- function(prompt=.ai_continue_prompt,provider=NULL,...) {
 #' Retrieve the most recent accumulated response
 #' @return A character string; empty when there is no response.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
+#' @examples
+#' ai_last_response()
 ai_last_response <- function() {
   last <- .ai_state()$last
   if(is.null(last)) '' else last$text

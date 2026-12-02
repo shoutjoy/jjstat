@@ -11,3 +11,15 @@
 - verify_web: 실제 브라우저에서 복사·다운로드·질문 기록·중지
 
 수식·브라우저 결과는 verification/에 생성되며 빌드와 Git에서 제외합니다. tools/ai/ui-build는 UI 번들 재생성 소스입니다. 해당 폴더에서 npm ci 후 node build.cjs로 vendor.js를 재생성할 수 있습니다. THIRD_PARTY_LICENSES.txt를 함께 유지해야 합니다.
+
+## AI 함수 문서와 패키지 등록 검사
+
+`Rscript --vanilla tools/ai/verify_documentation.R`는 공개 AI 함수 25개의
+`@export`, 도움말 인수·반환값, 내부 함수 43개의 roxygen 주석과 비공개 구분을
+검사합니다. `--installed`를 추가하면 현재 R 라이브러리의 `jjstat::` 함수와
+도움말 등록까지 검사합니다. 전체 기능 안내는 `help("ai", package = "jjstat")`입니다.
+
+R 4.3과 R 4.4는 사용자 라이브러리가 다릅니다. 한 버전에서 설치한 패키지가
+다른 버전에도 갱신되는 것은 아니므로, RStudio에서 사용하는 R 버전으로
+패키지를 다시 설치하고 R 세션을 재시작해야 합니다. 설치 위치와 버전은
+`find.package("jjstat")`, `packageVersion("jjstat")`, `.libPaths()`로 확인합니다.

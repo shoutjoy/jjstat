@@ -21,3 +21,33 @@ Generated test text invisibly.
 \description{
 Test a selected model with a short generation request
 }
+\seealso{
+\link{ai} for the AI interface overview.
+
+Other AI assistance:
+\code{\link[=ai_continue]{ai_continue()}},
+\code{\link[=ai_history]{ai_history()}},
+\code{\link[=ai_last_response]{ai_last_response()}},
+\code{\link[=ai_load_model]{ai_load_model()}},
+\code{\link[=ai_models]{ai_models()}},
+\code{\link[=ai_settings]{ai_settings()}},
+\code{\link[=ai_stop]{ai_stop()}},
+\code{\link[=ai_viewer]{ai_viewer()}},
+\code{\link[=ai_window]{ai_window()}},
+\code{\link[=aistudio]{aistudio()}},
+\code{\link[=aistudio_setting]{aistudio_setting()}},
+\code{\link[=aistudio_window]{aistudio_window()}},
+\code{\link[=exaone]{exaone()}},
+\code{\link[=exaone_setting]{exaone_setting()}},
+\code{\link[=exaone_window]{exaone_window()}},
+\code{\link[=lemonade]{lemonade()}},
+\code{\link[=lemonade_setting]{lemonade_setting()}},
+\code{\link[=lemonade_window]{lemonade_window()}},
+\code{\link[=lmstudio]{lmstudio()}},
+\code{\link[=lmstudio_setting]{lmstudio_setting()}},
+\code{\link[=lmstudio_window]{lmstudio_window()}},
+\code{\link[=ollama]{ollama()}},
+\code{\link[=ollama_setting]{ollama_setting()}},
+\code{\link[=ollama_window]{ollama_window()}}
+}
+\concept{AI assistance}

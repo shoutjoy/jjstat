@@ -1,9 +1,31 @@
+#' Locate bundled AI web application assets
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The web asset directory path.
+#' @keywords internal
+#' @noRd
 .ai_ui_dir <- function() {
   env <- environment(.ai_ui_dir)
   if(isNamespace(env)) return(system.file('assets','ui',package=getNamespaceName(env),mustWork=TRUE))
   normalizePath(file.path(dirname(.ai_math_dir()),'ui'),winslash='/',mustWork=TRUE)
 }
+#' Read AI state from a JSON file
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param file JSON file path.
+#' @param default Value returned when reading fails.
+#' @return The decoded JSON value, or the supplied default.
+#' @keywords internal
+#' @noRd
 .ai_json_read <- function(file,default=NULL) tryCatch(jsonlite::fromJSON(file,simplifyVector=FALSE),error=function(e)default)
+#' Write AI state to a JSON file
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param value Value to serialize as JSON.
+#' @param file JSON file path.
+#' @return NULL invisibly.
+#' @keywords internal
+#' @noRd
 .ai_json_write <- function(value,file) {
   tmp <- tempfile('json_',tmpdir=dirname(file))
   jsonlite::write_json(value,tmp,auto_unbox=TRUE,null='null',na='null',digits=NA)
@@ -11,8 +33,28 @@
   if(!file.rename(tmp,file)) {file.copy(tmp,file,overwrite=TRUE);unlink(tmp)}
   invisible(NULL)
 }
+#' Locate the local AI history directory
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return The history directory path.
+#' @keywords internal
+#' @noRd
 .ai_history_dir <- function() file.path(tools::R_user_dir('jjstat','data'),'ai-history')
+#' Create a unique AI history identifier
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return A unique record identifier.
+#' @keywords internal
+#' @noRd
 .ai_record_id <- function() paste0(format(Sys.time(),'%Y%m%dT%H%M%S'),'_',basename(tempfile('record_')))
+#' Save an AI question and response record
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param record AI question and response record.
+#' @param folder Local history directory.
+#' @return The saved record identifier invisibly.
+#' @keywords internal
+#' @noRd
 .ai_history_write <- function(record,folder=.ai_history_dir()) {
   dir.create(folder,recursive=TRUE,showWarnings=FALSE)
   safe <- record[intersect(names(record),c('id','question','markdown','html','provider','model','created','updated','finish_reason','status'))]
@@ -21,6 +63,13 @@
   .ai_json_write(safe,file.path(folder,paste0(safe$id,'.json')))
   invisible(safe$id)
 }
+#' Read locally saved AI history records
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param folder Local history directory.
+#' @return A list of saved records.
+#' @keywords internal
+#' @noRd
 .ai_history_records <- function(folder=.ai_history_dir()) {
   files <- list.files(folder,pattern='[.]json$',full.names=TRUE)
   records <- Filter(function(x)is.list(x)&&!is.null(x$id)&&!is.null(x$question),lapply(files,.ai_json_read))
@@ -31,11 +80,20 @@
 #' @param limit Maximum number of recent records.
 #' @return A data frame with record ID, question, provider, model and time.
 #' @export
+#' @md
+#' @family AI assistance
+#' @seealso [ai] for the AI interface overview.
 ai_history <- function(limit=100L) {
   rows <- utils::head(.ai_history_records(),as.integer(limit))
   if(!length(rows))return(data.frame(id=character(),question=character(),provider=character(),model=character(),updated=character()))
   do.call(rbind,lapply(rows,function(x)data.frame(id=x$id,question=x$question,provider=x$provider,model=x$model,updated=x$updated,stringsAsFactors=FALSE)))
 }
+#' Resolve the AI worker runtime and asset paths
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return A list of runtime and asset paths.
+#' @keywords internal
+#' @noRd
 .ai_runtime_info <- function() {
   env <- environment(.ai_web_window)
   if(isNamespace(env))return(list(package=getNamespaceName(env),libs=.libPaths(),assets=.ai_math_dir()))
@@ -47,6 +105,13 @@ ai_history <- function(limit=100L) {
   if(!dir.exists(modules))stop('Cannot locate AI source modules.')
   list(modules=normalizePath(modules,winslash='/'),libs=.libPaths(),assets=.ai_math_dir())
 }
+#' Run the AI generation worker
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param boot Worker configuration and runtime paths.
+#' @return No value; runs the generation worker loop.
+#' @keywords internal
+#' @noRd
 .ai_web_worker <- function(boot) {
   .ai_require();if(!requireNamespace('commonmark',quietly=TRUE))stop('Install commonmark to render Markdown.')
   box <- boot$box;statefile <- file.path(box,'state.json');jobfile <- file.path(box,'job.json');lock <- file.path(box,'working')
@@ -106,6 +171,13 @@ ai_history <- function(limit=100L) {
     unlink(lock)
   }
 }
+#' Run the local AI web server
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param boot Worker configuration and runtime paths.
+#' @return No value; runs the local HTTP server loop.
+#' @keywords internal
+#' @noRd
 .ai_web_http <- function(boot) {
   requireNamespace('jsonlite',quietly=TRUE)
   listener <- NULL
@@ -191,6 +263,21 @@ ai_history <- function(limit=100L) {
     },error=function(e)try(json(con,list(error=conditionMessage(e)),'400 Bad Request'),silent=TRUE),finally=try(close(con),silent=TRUE))
   }
 }
+#' Start an independent AI web question window
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @param provider AI provider name.
+#' @param data Optional analysis data or fitted analysis result.
+#' @param prompt User instructions or follow-up question.
+#' @param model Model identifier.
+#' @param api_key Session-only API credential.
+#' @param initial_response Optional Markdown restored without making an AI request.
+#' @param launch Whether to open the browser window.
+#' @param history_dir Directory for saved AI questions and responses.
+#' @param ... Additional generation or window options.
+#' @return A web window handle invisibly.
+#' @keywords internal
+#' @noRd
 .ai_web_window <- function(provider,data=NULL,prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,
                            initial_response=NULL,launch=TRUE,history_dir=.ai_history_dir(),...) {
   .ai_require();provider<-.ai_provider(provider);opts<-list(...)
