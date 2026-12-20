@@ -7,7 +7,8 @@ const http=require('http');const server=http.createServer((req,res)=>{let b='';r
  const p=JSON.parse(b);res.writeHead(200,{'Content-Type':'text/event-stream'});
  const event=o=>res.write('data: '+JSON.stringify(o)+'\n\n');
  if(p.messages.some(x=>x.role==='assistant')){event({choices:[{delta:{content:' continued'}}]});event({choices:[{delta:{},finish_reason:'stop'}]});res.end('data: [DONE]\n\n');return}
- let n=0;const timer=setInterval(()=>{n++;event({choices:[{delta:{content:'part'+n+' '}}]});if(n===30){clearInterval(timer);event({choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:10,completion_tokens:30}});res.end('data: [DONE]\n\n')}},p.model==='slow-start'?600:100);
+ // Give the external Node stop client time to start before the first token, even during package builds.
+ let n=0;const timer=setInterval(()=>{n++;event({choices:[{delta:{content:'part'+n+' '}}]});if(n===30){clearInterval(timer);event({choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:10,completion_tokens:30}});res.end('data: [DONE]\n\n')}},p.model==='slow-start'?2000:100);
  res.on('close',()=>clearInterval(timer));
 })});server.listen(0,'127.0.0.1',()=>console.log(server.address().port));
 )---"

@@ -42,6 +42,7 @@ and cascading replacements when variable names overlap.
 When exact = TRUE, all patterns are matched simultaneously
   against the original values using match().
   This prevents cascading replacements.
+  If a pattern is supplied more than once, the first replacement is used.
 
 Exact matching is case-sensitive and whitespace-sensitive.
 Regular expression metacharacters are treated literally.

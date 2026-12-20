@@ -35,7 +35,7 @@ results |> lmstudio('분석결과를 설명해줘')
 
 ## 출력과 이어쓰기
 
-공급자 질문 함수는 기본적으로 RStudio Viewer에 스트리밍합니다. RStudio 밖에서는 `viewer=FALSE`를 지정합니다. 별도 질문창은 RStudio가 없어도 사용할 수 있습니다. 창을 열 때 생성 요청을 자동 전송하지 않으며 질문 실행 버튼 또는 Ctrl+Enter로 시작합니다.
+공급자 질문 함수는 기본적으로 RStudio Viewer에 스트리밍합니다. RStudio 밖에서는 `viewer=FALSE`를 지정합니다. 별도 질문창은 RStudio가 없어도 사용할 수 있습니다. 데이터 또는 질문을 전달하면 첫 요청을 자동 실행합니다. 빈 질문창 또는 `auto_run=FALSE`에서는 질문 실행 버튼이나 Ctrl+Enter로 시작합니다.
 
 ```r
 answer <- exaone('질문', viewer=FALSE)
@@ -70,3 +70,16 @@ file.path(tools::R_user_dir('jjstat','data'), 'ai-history')
 R 패키지 의존성은 DESCRIPTION에 선언되어 있습니다. HTTP 요청에는 PATH의 `curl.exe`(Windows) 또는 `curl`이 필요합니다. Node.js와 Playwright는 개발 검증에만 필요하며 일반 사용에는 필요하지 않습니다. 렌더러·폰트·라이선스는 패키지에 포함되어 CDN 없이 작동합니다.
 
 EXAONE 세부 내용은 [AI_EXAONE.md](AI_EXAONE.md), 함수별 도움말은 `?exaone`, `?ai_window`, `?ai_settings`를 참고하십시오. 모델의 보고서 내용과 통계적 해석은 사용자가 확인해야 합니다.
+
+
+### 질문창 자동 실행과 MD Pro Viewer
+
+```r
+results |> lmstudio_window()  # 데이터를 전달하면 첫 질문 자동 실행
+lmstudio_window(prompt="이 결과를 설명해줘")
+results |> lmstudio_window(auto_run=FALSE)  # 실행 버튼으로 요청
+results |> lmstudio_md()  # 질문창과 MD Pro Viewer 연결
+ai_md("exaone", data=results)  # 기존 EXAONE 설정 사용
+```
+
+`initial_response`로 응답을 복원하면 새 요청을 보내지 않습니다. MD Pro 연동은 Web 질문창에서 사용하며 로컬 8765 포트와 인터넷 연결이 필요합니다. Viewer 편집 결과는 Viewer의 저장 기능으로 저장합니다. 함수 도움말은 `?ai_md`, `?ai_window`를 참고하십시오.

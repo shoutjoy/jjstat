@@ -2,7 +2,7 @@
 % Please edit documentation in R/kge_chisq_table.R
 \name{kge_chisq_table}
 \alias{kge_chisq_table}
-\title{kge_chisq_table chisq table observed/Expected table-}
+\title{Chi-square independence test with an optional HTML report}
 \usage{
 kge_chisq_table(
   dataset,
@@ -22,82 +22,79 @@ kge_chisq_table(
   strip_size = 16,
   axis_size = 16,
   text_size = 13,
-  xlab = "관측기대비율",
-  ylab = "성조형",
+  xlab = NULL,
+  ylab = NULL,
   cramer = "adjust",
-  raw = TRUE
+  raw = TRUE,
+  p.adjust.method = "holm",
+  B = 10000,
+  alpha = 0.05,
+  web = FALSE,
+  web_file = NULL
 )
 }
 \arguments{
-\item{dataset}{data.frame}
+\item{dataset}{Data frame of observations, or a frequency matrix/table.}
 
-\item{v1}{col}
+\item{v1, v2}{Row and column variable names for raw data.}
 
-\item{v2}{row}
+\item{title}{Report title.}
 
-\item{title}{title}
+\item{type}{Output component; defaults to the full result (res2).}
 
-\item{type}{res2 default}
+\item{digits}{Number of decimal places in displayed tables.}
 
-\item{digits}{3}
+\item{yadd}{Extra horizontal space for plot labels.}
 
-\item{yadd}{up yadd}
+\item{Ncol}{Number of facet columns.}
 
-\item{Ncol}{grid}
+\item{trans}{Transpose the contingency table before analysis.}
 
-\item{trans}{transpose}
+\item{simple}{Use a single significance star for significant cells.}
 
-\item{simple}{* style}
+\item{ko}{Use Korean plot and report labels.}
 
-\item{ko}{graph korean}
+\item{simulate.p.value}{Use Monte Carlo simulation for the overall test.}
 
-\item{simulate.p.value}{exact}
+\item{correct}{Apply Yates correction for a 2 by 2 table.}
 
-\item{correct}{exactt}
+\item{size_bartext, strip_size, axis_size, text_size}{Plot text sizes.}
 
-\item{size_bartext}{graph text}
+\item{xlab, ylab}{Optional plot axis labels.}
 
-\item{strip_size}{strip}
+\item{cramer}{Effect size shown in summary: adjust or raw.}
 
-\item{axis_size}{axis_size}
+\item{raw}{TRUE for individual records; FALSE for frequency tables.}
 
-\item{text_size}{text_size}
+\item{p.adjust.method}{Cellwise p-value adjustment method.}
 
-\item{xlab}{xlab}
+\item{B}{Number of Monte Carlo replicates.}
 
-\item{ylab}{ylab}
+\item{alpha}{Significance threshold.}
 
-\item{cramer}{cramer cor}
+\item{web}{Open a standalone HTML report in the default browser.}
 
-\item{raw}{TRUE data.grame FALSE table data}
+\item{web_file}{Optional HTML output path; NULL uses a temporary file.}
 }
 \value{
-multiple data
+A list or selected component. With web=TRUE, the returned object
+  has a web_file attribute; the report contains the complete analysis.
 }
 \description{
-kge_chisq_table chisq table observed/Expected table-
+Performs a Pearson chi-square test, computes cell diagnostics and effect
+sizes, and optionally opens a standalone, offline HTML report.
 }
 \examples{
-
+kge_chisq_table(mtcars, "am", "cyl")
+kge_chisq_table(mtcars, "am", "cyl", type = "chisq_test")
+kge_chisq_table(matrix(c(12, 8, 5, 20), 2), raw = FALSE)
 \dontrun{
-kge_chisq_table(mtcars,"am","cyl")
-
-# generate matrix
-voteMat = matrix(c(183, 35, 824, 50), ncol=2)
-colnames(voteMat) = c("Did not vote", "Voted")
-rownames(voteMat) = c("All other ages","Youngest")
-
-#chisq test result
-vote_chi <- Chisq_retest(c(183, 35, 824, 50), ncol=2,
-                        colname = c("Did not vote", "Voted"),
-                         rowname =c("All other ages","Youngest"))
-
-vote_chi
-
-voteMat\%>\% data.frame() \%>\%
-  long_df("voted", rowname="youth")\%>\% #long format
-  add_rows_freq() \%>\%     # add rows
-  kge_chisq_table("voted","youth")    #chisq test
-
+kge_chisq_table(mtcars, "am", "cyl", web = TRUE)
+kge_chisq_table(mtcars, "am", "cyl", simulate.p.value = TRUE,
+                web = TRUE, web_file = "chisq_report.html")
 }
+}
+\references{
+Bergsma, W. (2013). A bias-correction for Cramer's V and
+  Tschuprow's T. Journal of the Korean Statistical Society, 42, 323-328.
 }

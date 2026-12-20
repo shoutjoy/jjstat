@@ -58,7 +58,7 @@ setTimeout(()=>{event({choices:[{delta:{},finish_reason:reason}]});event({choice
   err<-tryCatch(exaone('test',model='bad-key',base_url=base,viewer=FALSE,echo=FALSE,retries=0),error=conditionMessage)
   stopifnot(!grepl('mock-exaone-key',err,fixed=TRUE),grepl('401',err,fixed=TRUE))
   # A real pair of background R workers: submit a question over local HTTP.
-  w<-exaone_window(data.frame(value=7),base_url=base,launch=FALSE,history_dir=tempfile('exaone-history-'))
+  w<-exaone_window(data.frame(value=7),base_url=base,launch=FALSE,auto_run=FALSE,history_dir=tempfile('exaone-history-'))
   endpoint<-function(path)sub('index.html$',path,w$url)
   stopifnot(!grepl('mock-exaone-key',paste(readLines(file.path(w$path,'state.json')),collapse=''),fixed=TRUE))
   response<-.ai_http('exaone',endpoint('api/ask'),list(question='interpret'))

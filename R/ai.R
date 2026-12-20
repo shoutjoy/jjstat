@@ -25,6 +25,12 @@
 #' response, [ai_last_response()] retrieves received text, and [ai_history()]
 #' lists questions saved by the web question window.
 #'
+#' @section MD Pro Viewer:
+#' [ai_md()], [ollama_md()], [lmstudio_md()], [aistudio_md()], and
+#' [lemonade_md()] mirror the Web question window into MD Pro Viewer.
+#' Data or an explicit prompt starts the first question automatically;
+#' use `auto_run = FALSE` for manual execution.
+#'
 #' @section Package access:
 #' Public functions are exported and available through `jjstat::`, for example
 #' `jjstat::ai_settings()`. Helpers whose names start with `.ai_` belong to the

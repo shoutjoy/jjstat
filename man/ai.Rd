@@ -36,6 +36,14 @@ response, \code{\link[=ai_last_response]{ai_last_response()}} retrieves received
 lists questions saved by the web question window.
 }
 
+\section{MD Pro Viewer}{
+
+\code{\link[=ai_md]{ai_md()}}, \code{\link[=ollama_md]{ollama_md()}}, \code{\link[=lmstudio_md]{lmstudio_md()}}, \code{\link[=aistudio_md]{aistudio_md()}}, and
+\code{\link[=lemonade_md]{lemonade_md()}} mirror the Web question window into MD Pro Viewer.
+Data or an explicit prompt starts the first question automatically;
+use \code{auto_run = FALSE} for manual execution.
+}
+
 \section{Package access}{
 
 Public functions are exported and available through \verb{jjstat::}, for example

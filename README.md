@@ -490,3 +490,16 @@ results |> exaone_window()
 [AI 사용 안내](inst/doc/AI_GUIDE.md) · [EXAONE 설정](inst/doc/AI_EXAONE.md)
 
 RStudio 밖에서는 질문 함수에 `viewer=FALSE`를 지정합니다. 별도 질문창은 RStudio 없이도 사용할 수 있습니다. EXAONE의 주소와 모델은 기본 설정되며 API 키만 필요합니다. 실제 키는 공유 코드에 저장하지 마십시오.
+
+
+### 질문창 자동 실행과 MD Pro Viewer
+
+```r
+results |> lmstudio_window()  # 데이터를 전달하면 첫 질문 자동 실행
+lmstudio_window(prompt="이 결과를 설명해줘")
+results |> lmstudio_window(auto_run=FALSE)  # 실행 버튼으로 요청
+results |> lmstudio_md()  # 질문창과 MD Pro Viewer 연결
+ai_md("exaone", data=results)  # 기존 EXAONE 설정 사용
+```
+
+`initial_response`로 응답을 복원하면 새 요청을 보내지 않습니다. MD Pro 연동은 Web 질문창에서 사용하며 로컬 8765 포트와 인터넷 연결이 필요합니다. Viewer 편집 결과는 Viewer의 저장 기능으로 저장합니다. 함수 도움말은 `?ai_md`, `?ai_window`를 참고하십시오.

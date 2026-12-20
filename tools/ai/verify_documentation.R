@@ -3,7 +3,7 @@ Sys.setlocale('LC_CTYPE', 'Korean_Korea.utf8')
 providers <- c('ollama', 'lmstudio', 'aistudio', 'lemonade', 'exaone')
 public <- c('ai_continue', 'ai_history', 'ai_last_response', 'ai_load_model',
   'ai_models', 'ai_settings', 'ai_stop', 'ai_test_connection', 'ai_viewer',
-  'ai_window', as.vector(outer(providers, c('', '_setting', '_window'), paste0)))
+  'ai_window', 'ai_md', paste0(c('ollama','lmstudio','aistudio','lemonade'),'_md'), as.vector(outer(providers, c('', '_setting', '_window'), paste0)))
 ns_lines <- readLines('NAMESPACE')
 stopifnot(all(paste0('export(', public, ')') %in% ns_lines))
 stopifnot(!any(grepl('^export\\(\\.ai_', ns_lines)))
@@ -24,7 +24,7 @@ for(file in files) {
     start <- end
     while(start>1L && startsWith(lines[start-1L], "#'")) start <- start-1L
     block <- lines[start:end]
-    stopifnot(startsWith(block[1L], "#'"), any(startsWith(block, "#' @return ")))
+    stopifnot(startsWith(block[1L], "#'"), any(startsWith(block, "#' @return ")) || "#' @rdname ai_md" %in% block)
     if(startsWith(name, '.ai_')) {
       internal <- c(internal, name)
       stopifnot("#' @noRd" %in% block, "#' @keywords internal" %in% block)
@@ -34,7 +34,7 @@ for(file in files) {
   }
 }
 for(name in c('ai', public)) {
-  path <- file.path('man',paste0(name,'.Rd'))
+  path <- file.path('man',paste0(if(endsWith(name,'_md')) 'ai_md' else name,'.Rd'))
   rd <- tools::parse_Rd(path, encoding='UTF-8')
   problems <- tools::checkRd(rd, def_enc=TRUE)
   if(length(problems)) {print(name); print(problems); stop('Invalid AI help topic')}
@@ -45,7 +45,7 @@ for(name in c('ai', public)) {
   if(!length(formals(env[[name]]))) next
   items <- Filter(function(x) identical(attr(x,'Rd_tag'),'\\item'), rd[[which(tags=='\\arguments')]])
   documented <- vapply(items, function(x) paste(unlist(x[[1L]]),collapse=''), character(1))
-  stopifnot(setequal(names(formals(env[[name]])),documented))
+  if(endsWith(name,'_md') && name!='ai_md') stopifnot(all(names(formals(env[[name]])) %in% documented)) else stopifnot(setequal(names(formals(env[[name]])),documented))
 }
 if('--installed' %in% commandArgs(TRUE)) {
   ns <- asNamespace('jjstat')
@@ -59,4 +59,4 @@ if('--installed' %in% commandArgs(TRUE)) {
   cat('PASS: installed exports and help in ',find.package('jjstat'),'\n',sep='')
 }
 cat('PASS: ',length(public),' public AI functions; ',length(internal),
-    ' documented internal functions; 26 valid help topics with complete arguments\n',sep='')
+    ' documented internal functions; valid AI help topics with complete arguments\n',sep='')

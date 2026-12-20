@@ -1,12 +1,14 @@
 #' Open an independent AI question window with Markdown and PV tabs
 #' @param provider AI provider name.
 #' @param data Optional analysis data, including piped data.
-#' @param prompt Initial question. Requests start only when the run button is pressed.
+#' @param prompt Initial question. Supplied data or a question starts the first request automatically.
 #' @param model Optional model ID; defaults to saved settings.
 #' @param api_key Optional API key; defaults to saved settings.
 #' @param initial_response Optional Markdown restored without an AI request.
 #' @param engine Web application (default) or legacy Tcl/Tk text window.
 #' @param launch Open the web application window. FALSE returns a local URL for embedding.
+#' @param auto_run Start automatically when data or a prompt is supplied. Restored responses never auto-run.
+#' @param mdpro Mirror the web question window into a new MD Pro Viewer document.
 #' @param ... Request options such as base_url, stream and max_tokens.
 #' @return Invisibly, a web-window handle with url and close(), or a Tk toplevel.
 #' @export
@@ -15,10 +17,22 @@
 #' @seealso [ai] for the AI interface overview.
 ai_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exaone'),data=NULL,
                       prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,
-                      initial_response=NULL,engine=c('web','tk'),launch=TRUE,...) {
+                      initial_response=NULL,engine=c('web','tk'),launch=TRUE,
+                      auto_run=(!missing(prompt) || !is.null(data)),mdpro=FALSE,...) {
   provider <- match.arg(provider);engine <- match.arg(engine)
-  if(engine=='tk') return(.ai_tk_window(provider,data,prompt,model,api_key,initial_response,...))
-  .ai_web_window(provider,data,prompt,model,api_key,initial_response,launch,...)
+  if(!is.logical(mdpro)||length(mdpro)!=1L||is.na(mdpro))stop('mdpro must be TRUE or FALSE.')
+  if(isTRUE(mdpro)&&engine!='web')stop('MD Pro streaming requires engine="web".')
+  if(!is.logical(auto_run) || length(auto_run)!=1L || is.na(auto_run))stop('auto_run must be TRUE or FALSE.')
+  auto_run <- isTRUE(auto_run) && is.null(initial_response) && is.character(prompt) && length(prompt)==1L && !is.na(prompt) && nzchar(trimws(prompt))
+  if(engine=='tk') return(.ai_tk_window(provider,data,prompt,model,api_key,initial_response,auto_run=auto_run,...))
+  result <- .ai_web_window(provider,data,prompt,model,api_key,initial_response,launch=FALSE,auto_run=auto_run,...)
+  if(isTRUE(mdpro)) {
+    shell <- tryCatch(.ai_mdpro_connect(result,provider),error=function(e){result$close();stop(e)})
+    result$question_url <- result$url
+    result$url <- shell
+  }
+  if(isTRUE(launch)) .ai_launch_web(result$url,wide=isTRUE(mdpro))
+  invisible(result)
 }
 
 #' Start a legacy Tcl/Tk AI question window
@@ -34,8 +48,9 @@ ai_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exao
 #' @return A Tcl/Tk toplevel window invisibly.
 #' @keywords internal
 #' @noRd
+#' @param auto_run Internal auto_run argument.
  .ai_tk_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exaone'),
-                      data=NULL,prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,initial_response=NULL,...) {
+                      data=NULL,prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,initial_response=NULL,auto_run=FALSE,...) {
   provider <- match.arg(provider)
   force(data);force(prompt);force(initial_response);opts <- list(...)
   if(!is.null(initial_response) && (!is.character(initial_response) || length(initial_response)!=1L || is.na(initial_response)))
@@ -209,6 +224,7 @@ ai_window <- function(provider=c('ollama','lmstudio','aistudio','lemonade','exao
     push(paste0('\n[\uc774\uc804 \uc751\ub2f5 \ubcf5\uc6d0]\n',initial_response,'\n'),TRUE)
     status('\uc774\uc804 \uc751\ub2f5\uc744 \ubcf5\uc6d0\ud588\uc2b5\ub2c8\ub2e4. \ubaa8\ub378\uc5d0 \ub2e4\uc2dc \uc694\uccad\ud558\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.')
   }
+  if(isTRUE(auto_run))tcltk::tcl('after','idle',function(){if(!closed)ask()})
   invisible(top)
 }
 
@@ -255,7 +271,7 @@ aistudio_window <- function(data = NULL, ...) ai_window('aistudio', data = data,
 #' @family AI assistance
 #' @seealso [ai] for the AI interface overview.
 ai_viewer <- function(data = NULL, prompt = NULL,
-                      provider = c('lmstudio', 'ollama', 'aistudio', 'lemonade', 'exaone'), ...) {
+                      provider = c('lmstudio', 'ollama', 'aistudio', 'lemonade'), ...) {
   provider <- match.arg(provider)
   f <- switch(provider, lmstudio = lmstudio, ollama = ollama, aistudio = aistudio, lemonade = lemonade, exaone = exaone)
   f(data = data, prompt = prompt, viewer = TRUE, ...)

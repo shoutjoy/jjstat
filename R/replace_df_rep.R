@@ -26,6 +26,7 @@
 #' When exact = TRUE, all patterns are matched simultaneously
 #'   against the original values using match().
 #'   This prevents cascading replacements.
+#'   If a pattern is supplied more than once, the first replacement is used.
 #'
 #' Exact matching is case-sensitive and whitespace-sensitive.
 #' Regular expression metacharacters are treated literally.
@@ -189,10 +190,7 @@ replace_df_rep <- function(
     stop("Patterns must not contain NA.")
   }
 
-  # 정확 일치 모드에서 중복 패턴 방지
-  if (exact && anyDuplicated(patterns)) {
-    stop("Duplicate patterns are not allowed when exact = TRUE.")
-  }
+  # match() uses the first occurrence when patterns are duplicated.
 
 
   # 4. Internal function for exact matching

@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R AI → MD Pro Viewer</title><link rel="stylesheet" href="mdpro.css"></head>
+<body class="mdpro-collapsed">
+<header><strong id="title">R AI</strong><span id="connection" role="status">문서 준비 중…</span><button id="mdpro-toggle" aria-expanded="false" aria-controls="document-pane" title="MD Pro Viewer 열기">MDPro</button><button id="toggle" disabled>문서 연결 끊기</button><button id="download" title="R 질문창에서 전달한 AI 기록을 저장합니다. Viewer 편집본은 Viewer에서 저장하세요.">AI 기록 MD 저장</button></header>
+<p id="hint">MDPro 버튼으로 문서를 열고 닫습니다. 평소에는 문서 편집과 AI 설정을 사용할 수 있고, R 응답을 기록하는 동안만 편집을 잠급니다. 로컬 AI 연결 시 브라우저의 로컬 네트워크 접근 요청을 허용해 주세요.</p>
+<main><section><h2>AI 질문창</h2><iframe id="question" title="AI 질문과 응답"></iframe></section><div id="divider" role="separator" aria-label="질문창과 문서 폭 조절" aria-orientation="vertical" tabindex="0"></div><section id="document-pane"><h2>MD Pro Viewer <small id="count">0자 전달</small></h2><div id="viewer-wrap"><iframe id="viewer" title="실시간 기록되는 MD Pro Viewer 문서" allow="local-network-access; local-network; loopback-network" inert></iframe><div id="lock" aria-hidden="true">실시간 기록 중 · 문서 편집 잠금</div></div></section></main>
+<script src="config.js"></script><script src="mdpro.js"></script>
+</body></html>

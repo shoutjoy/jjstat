@@ -27,7 +27,7 @@ run_installed_ai_smoke <- function() {
     }
   }
   stopifnot(identical(ai_settings('exaone')$base_url,'https://api.exaone.ai/v1'),identical(ai_settings('exaone')$model,'k-exaone_v2.5'))
-  window<-exaone_window(data.frame(value=7),base_url=bases[['exaone']],launch=FALSE,history_dir=tempfile('installed-ai-history-'))
+  window<-exaone_window(data.frame(value=7),base_url=bases[['exaone']],launch=FALSE,auto_run=FALSE,history_dir=tempfile('installed-ai-history-'))
   http<-get('.ai_http',ns);endpoint<-function(path)sub('index.html$',path,window$url)
   response<-http('exaone',endpoint('api/ask'),list(question='installed request'))
   deadline<-Sys.time()+30

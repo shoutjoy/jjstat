@@ -22,6 +22,7 @@ Other AI assistance:
 \code{\link[=ai_continue]{ai_continue()}},
 \code{\link[=ai_history]{ai_history()}},
 \code{\link[=ai_load_model]{ai_load_model()}},
+\code{\link[=ai_md]{ai_md()}},
 \code{\link[=ai_models]{ai_models()}},
 \code{\link[=ai_settings]{ai_settings()}},
 \code{\link[=ai_stop]{ai_stop()}},

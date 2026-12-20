@@ -37,7 +37,7 @@ tryCatch({
   get(paste0(provider,'_setting'))(base_url=base,model='mock-model',api_key='test-key',open=FALSE)
   forced<-FALSE;chunks<-character();statuses<-character();first_before_end<-NULL;found<-NULL
   top<-get(paste0(provider,'_window'))({forced<<-TRUE;data.frame(marker_result=c('평균 α','p < .001'))},
-   engine='tk',prompt='분석 데이터를 학술체로 설명해줘',stream=stream,viewer=FALSE,window=FALSE,echo=FALSE,
+   engine='tk',auto_run=FALSE,prompt='분석 데이터를 학술체로 설명해줘',stream=stream,viewer=FALSE,window=FALSE,echo=FALSE,
    on_chunk=function(text){
     chunks<<-c(chunks,text)
     if(is.null(first_before_end))first_before_end<<-!file.exists(done)
@@ -56,13 +56,13 @@ tryCatch({
   tcltk::tkdestroy(top);windows<-list()
  }
  # Visible request failures and repeatable execution.
- top<-lmstudio_window(engine="tk",data.frame(value=1),model='error',base_url=paste0(url,'/lm'))
+ top<-lmstudio_window(engine="tk",auto_run=FALSE,data.frame(value=1),model='error',base_url=paste0(url,'/lm'))
  windows<-list(top);found<-widgets_for(top);tcltk::tcl(found$run,'invoke')
  stopifnot(grepl('WINDOW_TEST_ERROR',widget_value(found$text,'get','1.0','end'),fixed=TRUE),widget_value(found$run,'cget','-state')=='normal')
  tcltk::tkdestroy(top);windows<-list()
  # A real Tk stop button cancels the active request and leaves the received text.
  stopped<-FALSE
- top<-lmstudio_window(engine="tk",data.frame(value=1),model='mock-model',base_url=paste0(url,'/lm'),
+ top<-lmstudio_window(engine="tk",auto_run=FALSE,data.frame(value=1),model='mock-model',base_url=paste0(url,'/lm'),
   on_chunk=function(text){if(!stopped){stopped<<-TRUE;tcltk::tcl(found$stop,'invoke')}})
  windows<-list(top);found<-widgets_for(top);tcltk::tcl(found$run,'invoke')
  text<-widget_value(found$text,'get','1.0','end')
@@ -71,11 +71,15 @@ tryCatch({
  tcltk::tkdestroy(top);windows<-list()
  original_chat <- .ai_chat
  .ai_chat <- function(...) {state <- .ai_state();state$last <- list(finish_reason='stop');'RECOVERED_FULL_RESPONSE_WITHOUT_CHUNKS'}
- top <- lmstudio_window(engine="tk",data.frame(value=1));windows<-list(top);found<-widgets_for(top)
+ top <- lmstudio_window(engine="tk",auto_run=FALSE,data.frame(value=1));windows<-list(top);found<-widgets_for(top)
  tcltk::tcl(found$run,'invoke')
  stopifnot(grepl('RECOVERED_FULL_RESPONSE_WITHOUT_CHUNKS',widget_value(found$text,'get','1.0','end'),fixed=TRUE))
+ tcltk::tkdestroy(top);windows<-list()
+ top <- lmstudio_window(engine='tk',prompt='AUTO_TK',model='mock-model');windows<-list(top);found<-widgets_for(top)
+ tcltk::tcl('update')
+ stopifnot(grepl('RECOVERED_FULL_RESPONSE_WITHOUT_CHUNKS',widget_value(found$text,'get','1.0','end'),fixed=TRUE))
  .ai_chat <- original_chat;tcltk::tkdestroy(top);windows<-list()
- top <- lmstudio_window(engine="tk",initial_response='RESTORED_EXISTING_RESPONSE');windows<-list(top);found<-widgets_for(top)
+ top <- lmstudio_window(engine="tk",auto_run=FALSE,initial_response='RESTORED_EXISTING_RESPONSE');windows<-list(top);found<-widgets_for(top)
  stopifnot(grepl('RESTORED_EXISTING_RESPONSE',widget_value(found$text,'get','1.0','end'),fixed=TRUE))
  tcltk::tkdestroy(top);windows<-list()
  records<-lapply(readLines(log,warn=FALSE,encoding='UTF-8'),jsonlite::fromJSON,simplifyVector=FALSE)

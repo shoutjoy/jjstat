@@ -149,6 +149,25 @@
 ai_settings <- function(provider = 'lmstudio') {
   cfg <- .ai_config(provider); cfg$api_key_set <- nzchar(cfg$api_key); cfg$api_key <- NULL; cfg
 }
+# Explain transport failures without changing the user's configured endpoint.
+#' Connection hint
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return An internal helper result, invisibly where applicable.
+#' @keywords internal
+#' @noRd
+#' @param provider Internal provider argument.
+#' @param url Internal url argument.
+#' @param exit_status Internal exit_status argument.
+.ai_connection_hint <- function(provider, url, exit_status) {
+  if(is.null(exit_status) || !exit_status %in% c(7L,28L))return('')
+  address <- sub('^(https?://[^/]+).*$', '\\1', url)
+  paste0('\n',provider,' API \uc11c\ubc84 \uc5f0\uacb0 \uc2e4\ud328: ',address,
+    '. API \uc11c\ubc84\ub97c \uc2dc\uc791\ud558\uace0 \uc2e4\uc81c \uc8fc\uc18c\uc640 \ud3ec\ud2b8\ub97c \ud655\uc778\ud558\uc2ed\uc2dc\uc624. ',
+    if(provider=='lmstudio')paste0("R\uc5d0\uc11c lmstudio_setting(base_url = '",address,
+      "', open = FALSE)\ub85c \uc2e4\uc81c \uc11c\ubc84 \uc8fc\uc18c\ub97c \uc124\uc815\ud558\uc2ed\uc2dc\uc624. \uc608: http://127.0.0.1:1234 (LM Studio\uc5d0 \ud45c\uc2dc\ub41c \ud3ec\ud2b8 \uc0ac\uc6a9). \uc124\uc815 \ud6c4 \uc9c8\ubb38\ucc3d\uc744 \uc0c8\ub85c \uc5ec\uc2ed\uc2dc\uc624.") else
+      paste0('Check ',provider,'_setting().'))
+}
 #' Perform a JSON request to an AI server
 #'
 #' @description Internal implementation for the jjstat AI interface.
@@ -193,7 +212,7 @@ ai_settings <- function(provider = 'lmstudio') {
     detail <- if(is.list(obj$error)) obj$error$message else if(is.character(obj$error)) obj$error else ''
     if (is.null(detail) || !nzchar(detail)) detail <- '\uc8fc\uc18c\u00b7\ud3ec\ud2b8\u00b7\uc11c\ubc84 \uc2e4\ud589 \uc0c1\ud0dc\u00b7API \ud0a4\ub97c \ud655\uc778\ud558\uc2ed\uc2dc\uc624.'
     if(nzchar(api_key)) detail <- gsub(api_key,'[REDACTED]',detail,fixed=TRUE)
-    cond <- structure(list(message=paste0(provider,' HTTP ',status,': ',detail),call=NULL,status=status),
+    cond <- structure(list(message=paste0(provider,' HTTP ',status,': ',detail,.ai_connection_hint(provider,url,proc$get_exit_status())),call=NULL,status=status),
                       class=c('ai_http_error','error','condition'))
     stop(cond)
   }

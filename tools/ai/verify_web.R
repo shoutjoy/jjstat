@@ -14,7 +14,7 @@ run_test<-function(){
  on.exit({for(i in seq_along(names))assignInNamespace(names[i],old[[i]],'rstudioapi');bridge<-.ai_state()$console_bridge;if(!is.null(bridge))bridge$close()},add=TRUE)
  assignInNamespace('isAvailable',function(...)TRUE,'rstudioapi');assignInNamespace('viewer',function(...)NULL,'rstudioapi')
  assignInNamespace('sendToConsole',function(code,execute,echo,focus,...)jsonlite::write_json(list(code=code,execute=execute),consolelog,auto_unbox=TRUE),'rstudioapi')
- w<-lmstudio_window(data.frame(group=c('A','B'),mean=c(3.2,2.8)),model='mock',base_url=paste0('http://127.0.0.1:',port,'/v1'),api_key='secret-test-key',launch=FALSE,history_dir=tempfile('history_'),auto_continue=FALSE)
+ w<-lmstudio_window(data.frame(group=c('A','B'),mean=c(3.2,2.8)),model='mock',base_url=paste0('http://127.0.0.1:',port,'/v1'),api_key='secret-test-key',launch=FALSE,auto_run=FALSE,history_dir=tempfile('history_'),auto_continue=FALSE)
  on.exit(w$close(),add=TRUE);stopifnot(!file.exists(log))
  v<-.ai_viewer('test','viewer question');v$push(readChar(fixture,file.info(fixture)$size,useBytes=TRUE));v$status('complete');v$close()
  cfg<-file.path(out,'test-config.json');.ai_json_write(list(url=w$url,viewer=v$path,requests=log,output=out,console_capture=consolelog),cfg)

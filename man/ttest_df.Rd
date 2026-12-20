@@ -2,7 +2,7 @@
 % Please edit documentation in R/ttest_df.R
 \name{ttest_df}
 \alias{ttest_df}
-\title{Repeat t.test to create a table}
+\title{Independent and Paired Samples t-Test Table}
 \usage{
 ttest_df(
   data,
@@ -14,53 +14,210 @@ ttest_df(
   digits = 2,
   var.equal = TRUE,
   paired = FALSE,
-  sig = FALSE
+  sig = FALSE,
+  id_var = NULL,
+  group_levels = NULL,
+  conf.level = 0.95,
+  alternative = "two.sided",
+  mu = 0
 )
 }
 \arguments{
-\item{data}{data. fram}
+\item{data}{A data.frame or tibble containing analysis data.}
 
-\item{dv_var}{ddpendent variable}
+\item{dv_var}{Character. Name of the numeric dependent variable.}
 
-\item{iv_vars}{Independent variables}
+\item{iv_vars}{Character vector. Names of grouping variables.
+Each grouping variable must have exactly two observed levels.}
 
-\item{grp_mean}{mean each level}
+\item{grp_mean}{Logical. If TRUE, returns one row per group.
+If FALSE, returns one row per t-test with Mean1 and Mean2.}
 
-\item{unite_t}{tvalue+sig}
+\item{unite_t}{Logical. If TRUE, combines the t-statistic
+with significance symbols.}
 
-\item{unite_p}{p_vakye+sig}
+\item{unite_p}{Logical. If TRUE, combines the p-value
+with significance symbols.}
 
-\item{digits}{digits 2}
+\item{digits}{Integer. Number of decimal places.}
 
-\item{var.equal}{variance equal -student ttest}
+\item{var.equal}{Logical. If TRUE, performs Student's independent
+samples t-test. If FALSE, performs Welch's t-test.
+Ignored when paired = TRUE.}
 
-\item{paired}{paired t.test (TRUE)}
+\item{paired}{Logical. If TRUE, performs a paired samples t-test.}
 
-\item{sig}{star}
+\item{sig}{Logical. If TRUE, includes significance symbols.}
+
+\item{id_var}{Character or NULL. Subject identifier used to match
+observations for paired samples t-tests. If NULL, observations
+are paired according to their within-group row order.}
+
+\item{group_levels}{Character vector of length two or NULL.
+Specifies the comparison order. The t-statistic is calculated
+using the first group minus the second group.
+When multiple grouping variables are supplied, the specified
+levels must exist in every grouping variable.}
+
+\item{conf.level}{Numeric. Confidence level for the test.}
+
+\item{alternative}{Character. Alternative hypothesis:
+"two.sided", "less", or "greater".}
+
+\item{mu}{Numeric. Hypothesized difference between group means.}
 }
 \value{
-t.test table
+A tibble containing grouping variables, group means,
+  degrees of freedom, t-statistics, and p-values.
+  When grp_mean = TRUE, the output contains two rows per test.
+  When grp_mean = FALSE, the output contains one row per test.
+  The t-statistic or p-value is converted to character when
+  unite_t or unite_p is TRUE, respectively.
 }
 \description{
-Repeat t.test to create a table
+Performs independent samples or paired samples t-tests
+for one dependent variable and multiple grouping variables.
+The function returns a formatted statistical table containing
+group means, degrees of freedom, t-statistics, and p-values.
+}
+\details{
+Group means are calculated directly from observations included
+in each t-test rather than extracted from broom::tidy().
+
+For paired samples t-tests, subject identifiers are used to
+match repeated observations when id_var is supplied.
+Incomplete pairs are excluded from both the hypothesis test
+and descriptive statistics.
+
+If id_var is NULL, paired observations are matched according
+to their row order within each group. Users are responsible
+for ensuring that this order is correct.
+
+Duplicate subject-condition combinations are not permitted
+when id_var is supplied.
+
+Significance symbols are calculated using unrounded p-values:
+p < .001 (***), p < .01 (**), and p < .05 (*).
 }
 \examples{
+# Example 1: Independent samples t-test
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = "am"
+)
 
+# Example 2: Multiple grouping variables
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = c("am", "vs")
+)
+
+# Example 3: Welch's t-test
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = "am",
+  var.equal = FALSE
+)
+
+# Example 4: Significance symbols
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = "am",
+  sig = TRUE
+)
+
+# Example 5: Combine t-statistics and significance
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = c("am", "vs"),
+  unite_t = TRUE
+)
+
+# Example 6: Combine p-values and significance
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = "am",
+  unite_p = TRUE
+)
+
+# Example 7: One row per test
+ttest_df(
+  data = mtcars,
+  dv_var = "mpg",
+  iv_vars = c("am", "vs"),
+  grp_mean = FALSE
+)
+
+# Example 8: Create paired samples data
+paired_data <- data.frame(
+  id = rep(LETTERS[1:8], times = 2),
+  trt = rep(c("1", "2"), each = 8),
+  response = c(
+    1, 2, 2, 3, 4, 3, 3, 4,
+    3, 4, 4, 3, 4, 4, 4, 4
+  )
+)
+
+ttest_df(
+  data = paired_data,
+  dv_var = "response",
+  iv_vars = "trt",
+  paired = TRUE,
+  id_var = "id"
+)
+
+# Example 9: Reverse the comparison order
+ttest_df(
+  data = paired_data,
+  dv_var = "response",
+  iv_vars = "trt",
+  paired = TRUE,
+  id_var = "id",
+  group_levels = c("2", "1"),
+  grp_mean = FALSE,
+  sig = TRUE
+)
+
+# Example 10: Paired t-test with missing values
+paired_data$response[1] <- NA
+
+ttest_df(
+  data = paired_data,
+  dv_var = "response",
+  iv_vars = "trt",
+  paired = TRUE,
+  id_var = "id"
+)
+
+# Example 11: CIPP evaluation data
 \dontrun{
-
-ttest_df(data = mtcars, dv_var = "mpg", iv_vars = c("am", "vs"))
-
-ttest_df(data = mtcars, dv_var = "mpg", iv_vars = c("am", "vs"), sig=T)
-
-
-ttest_df(data = mtcars, dv_var = "mpg", iv_vars = c("am", "vs"), sig=T, unite_t=TRUE)
-
-ttest_df(data = mtcars, dv_var = "mpg", iv_vars = c("am", "vs"), sig=T, unite_p=TRUE)
-
-ttest_df(data = mtcars, dv_var = "mpg", iv_vars = c("am", "vs"), grp_mean=FALSE)
-
-
+ttest_df(
+  data = ojm2024_long3[
+    ojm2024_long3$cipp == "context", ],
+  dv_var = "response",
+  iv_vars = "trt",
+  paired = TRUE,
+  id_var = "참가자",
+  sig = TRUE
+)
 }
+}
+\references{
+Student. (1908). The probable error of a mean.
+Biometrika, 6(1), 1-25.
+doi:10.1093/biomet/6.1.1
 
-
+Welch, B. L. (1947). The generalization of Student's problem
+when several different population variances are involved.
+Biometrika, 34(1-2), 28-35.
+doi:10.1093/biomet/34.1-2.28
+}
+\seealso{
+[stats::t.test()]
 }

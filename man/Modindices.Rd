@@ -2,50 +2,114 @@
 % Please edit documentation in R/Modindices.R
 \name{Modindices}
 \alias{Modindices}
-\title{Modification Indices}
+\title{Modification Indices and Model Syntax for lavaan}
 \usage{
-Modindices(x, mi.level = 10, op1 = "~~")
+Modindices(x, mi.level = 10, op1 = "~~", syntax = FALSE, original = FALSE)
 }
 \arguments{
-\item{x}{lavaan result}
+\item{x}{A fitted lavaan model object.}
 
-\item{mi.level}{mi over 10, default}
+\item{mi.level}{Numeric. Modification index threshold.
+Only modification indices greater than this value
+are selected. Default is 10.}
 
-\item{op1}{regression '~~'}
+\item{op1}{Character vector specifying lavaan operators.
+Default is "~~". Use NULL to include all operators.}
+
+\item{syntax}{Logical. If TRUE, includes additional
+model syntax based on modification indices.
+Default is FALSE.}
+
+\item{original}{Logical. If TRUE, includes the original
+model syntax. Default is FALSE.}
 }
 \value{
-chisquare
+If both syntax and original are FALSE, returns a data.frame
+containing filtered modification indices.
+
+Otherwise, prints the selected model syntax using cat()
+and invisibly returns a character string.
 }
 \description{
-Given a fitted lavaan object, compute the modification indices (= univariate score tests) for a selected set of fixed-to-zero parameters.
+Extracts modification indices from a fitted lavaan model
+and optionally prints the original model syntax,
+additional modification syntax, or their combined syntax.
+}
+\details{
+The function supports four output modes:
+\itemize{
+  \item syntax = FALSE, original = FALSE:
+    Modification indices table.
+  \item syntax = TRUE, original = FALSE:
+    Additional model syntax only.
+  \item syntax = FALSE, original = TRUE:
+    Original model syntax only.
+  \item syntax = TRUE, original = TRUE:
+    Combined original and additional model syntax.
+}
+
+Modification indices approximate the expected decrease
+in model chi-square when a fixed parameter is freely
+estimated. Model modifications should be theoretically
+justified.
+
+Automatic syntax generation is intended for single-group,
+single-level lavaan models.
 }
 \examples{
-\dontrun{
-library(lavaan)
-model1 <- '
-  # measurement model
-    ind60 =~ x1 + x2 + x3
-    dem60 =~ y1 + y2 + y3 + y4
-    dem65 =~ y5 + y6 + y7 + y8
-  # regressions
-    dem60 ~ ind60
-    dem65 ~ ind60 + dem60
- # residual correlations
-    y1 ~~ y5
-    y2 ~~ y4 + y6
-    y3 ~~ y7
-    y4 ~~ y8
-    y6 ~~ y8
+model <- '
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
 '
 
-fit1 <- sem(model1, data = PoliticalDemocracy)
+fit <- lavaan::cfa(
+  model,
+  data = lavaan::HolzingerSwineford1939
+)
 
- summary(fit1, standardized = TRUE)
-cfa2(fit1)
+# Example 1: Modification indices table
+Modindices(fit)
 
-Modindices(fit1)
+# Example 2: Additional syntax only
+Modindices(fit, syntax = TRUE)
+
+# Example 3: Original syntax only
+Modindices(fit, original = TRUE)
+
+# Example 4: Combined model syntax
+Modindices(fit, original = TRUE, syntax = TRUE)
+
+# Example 5: Modification indices greater than 20
+Modindices(fit, mi.level = 20, syntax = TRUE)
+
+# Example 6: Cross-loading syntax
+Modindices(fit, op1 = "=~", syntax = TRUE)
+
+# Example 7: Multiple operators
+Modindices(
+  fit,
+  op1 = c("~~", "=~"),
+  original = TRUE,
+  syntax = TRUE
+)
+
+# Example 8: Save the combined model syntax
+model_new <- Modindices(
+  fit,
+  original = TRUE,
+  syntax = TRUE
+)
+
 }
-
-
-
+\references{
+Rosseel, Y. (2012). lavaan: An R package for structural
+equation modeling. Journal of Statistical Software,
+48(2), 1-36.
+\doi{10.18637/jss.v048.i02}
+}
+\seealso{
+\code{\link[lavaan]{modindices}},
+\code{\link[lavaan]{parTable}},
+\code{\link[lavaan]{lavInspect}}
 }

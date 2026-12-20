@@ -13,6 +13,8 @@ ai_window(
   initial_response = NULL,
   engine = c("web", "tk"),
   launch = TRUE,
+  auto_run = (!missing(prompt) || !is.null(data)),
+  mdpro = FALSE,
   ...
 )
 }
@@ -21,7 +23,7 @@ ai_window(
 
 \item{data}{Optional analysis data, including piped data.}
 
-\item{prompt}{Initial question. Requests start only when the run button is pressed.}
+\item{prompt}{Initial question. Supplied data or a question starts the first request automatically.}
 
 \item{model}{Optional model ID; defaults to saved settings.}
 
@@ -32,6 +34,10 @@ ai_window(
 \item{engine}{Web application (default) or legacy Tcl/Tk text window.}
 
 \item{launch}{Open the web application window. FALSE returns a local URL for embedding.}
+
+\item{auto_run}{Start automatically when data or a prompt is supplied. Restored responses never auto-run.}
+
+\item{mdpro}{Mirror the web question window into a new MD Pro Viewer document.}
 
 \item{...}{Request options such as base_url, stream and max_tokens.}
 }
@@ -49,6 +55,7 @@ Other AI assistance:
 \code{\link[=ai_history]{ai_history()}},
 \code{\link[=ai_last_response]{ai_last_response()}},
 \code{\link[=ai_load_model]{ai_load_model()}},
+\code{\link[=ai_md]{ai_md()}},
 \code{\link[=ai_models]{ai_models()}},
 \code{\link[=ai_settings]{ai_settings()}},
 \code{\link[=ai_stop]{ai_stop()}},

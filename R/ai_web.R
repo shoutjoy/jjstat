@@ -116,7 +116,7 @@ ai_history <- function(limit=100L) {
   .ai_require();if(!requireNamespace('commonmark',quietly=TRUE))stop('Install commonmark to render Markdown.')
   box <- boot$box;statefile <- file.path(box,'state.json');jobfile <- file.path(box,'job.json');lock <- file.path(box,'working')
   .ai_save_config(boot$provider,boot$config$base_url,boot$config$model,boot$config$api_key,FALSE)
-  record <- .ai_json_read(statefile,list());last_write <- 0;rendered_text <- NULL
+  record <- .ai_json_read(statefile,list());last_write <- 0;rendered_text <- NULL;sequence <- 0L
   publish <- function(force=FALSE) {
     now <- proc.time()[['elapsed']]
     if(!force && now-last_write<0.1)return(invisible(NULL))
@@ -138,9 +138,14 @@ ai_history <- function(limit=100L) {
     job <- .ai_json_read(jobfile)
     if(is.null(job)){Sys.sleep(0.025);next}
     file.create(lock)
+    previous_id <- record$id
+    sequence <- sequence+1L
     record <- list(id=job$id,job_id=job$id,question=job$question,markdown='',html='',provider=boot$provider,
-      model=job$model,console_url=boot$console_url,created=format(Sys.time(),'%Y-%m-%dT%H:%M:%OS6%z'),updated='',status='\uc11c\ubc84 \uc751\ub2f5 \ub300\uae30 \uc911...',running=TRUE,finish_reason=NULL)
-    if(identical(job$kind,'continue'))record$markdown <- ai_last_response()
+      model=job$model,sequence=sequence,console_url=boot$console_url,created=format(Sys.time(),'%Y-%m-%dT%H:%M:%OS6%z'),updated='',status='\uc11c\ubc84 \uc751\ub2f5 \ub300\uae30 \uc911...',running=TRUE,finish_reason=NULL)
+    if(identical(job$kind,'continue')) {
+      record$markdown <- ai_last_response()
+      record$continued_from <- previous_id
+    }
     publish(TRUE);unlink(jobfile)
     cancel <- function() {
       if(file.exists(file.path(box,paste0('stop_',job$id)))||file.exists(file.path(box,'quit')))ai_stop()
@@ -168,6 +173,7 @@ ai_history <- function(limit=100L) {
     record$html <- .ai_markdown_html(record$markdown)
     .ai_history_write(record,boot$history)
     publish(TRUE)
+    .ai_json_write(record,file.path(box,paste0('mirror-',record$id,'.json')))
     unlink(lock)
   }
 }
@@ -278,8 +284,9 @@ ai_history <- function(limit=100L) {
 #' @return A web window handle invisibly.
 #' @keywords internal
 #' @noRd
+#' @param auto_run Internal auto_run argument.
 .ai_web_window <- function(provider,data=NULL,prompt='\uc774 \ubd84\uc11d\uacb0\uacfc\ub97c \uc124\uba85\ud574\uc918',model=NULL,api_key=NULL,
-                           initial_response=NULL,launch=TRUE,history_dir=.ai_history_dir(),...) {
+                           initial_response=NULL,launch=TRUE,history_dir=.ai_history_dir(),auto_run=FALSE,...) {
   .ai_require();provider<-.ai_provider(provider);opts<-list(...)
   if(!requireNamespace('commonmark',quietly=TRUE))stop('Install commonmark to render Markdown.')
   if(!is.null(initial_response)&&(!is.character(initial_response)||length(initial_response)!=1L||is.na(initial_response)))stop('initial_response must be a single string.')
@@ -298,6 +305,12 @@ ai_history <- function(limit=100L) {
   state<-list(id=NULL,job_id=NULL,question=prompt,markdown=if(is.null(initial_response))'' else initial_response,
     html=if(is.null(initial_response))'' else .ai_markdown_html(initial_response),provider=provider,model=cfg$model,
     console_url=runtime$console_url,status='\uc900\ube44 \u00b7 \uc9c8\ubb38 \uc2e4\ud589 \ubc84\ud2bc\uc744 \ub20c\ub7ec \uc694\uccad\ud558\uc2ed\uc2dc\uc624.',running=FALSE,revision='initial')
+  if(isTRUE(auto_run) && is.null(initial_response) && nzchar(trimws(prompt))) {
+    state$id <- state$job_id <- .ai_record_id()
+    state$status <- '\uc11c\ubc84 \uc751\ub2f5 \ub300\uae30 \uc911...'
+    state$running <- TRUE
+    .ai_json_write(list(id=state$id,question=prompt,model=cfg$model,kind='ask'),file.path(box,'job.json'))
+  }
   .ai_json_write(state,file.path(box,'state.json'))
   helper<-file.path(box,'helper.R')
   writeLines(c("if(.Platform$OS.type=='windows')try(Sys.setlocale('LC_CTYPE','Korean_Korea.utf8'),silent=TRUE)",
@@ -323,12 +336,22 @@ ai_history <- function(limit=100L) {
   }
   st<-.ai_state();st$web_windows<-c(Filter(function(x)any(vapply(x,function(p)p$is_alive(),logical(1))),st$web_windows),list(workers))
   url<-ready$url
-  if(isTRUE(launch)) {
-    edge<-c(Sys.which('msedge.exe'),file.path(Sys.getenv('ProgramFiles(x86)'),'Microsoft','Edge','Application','msedge.exe'),file.path(Sys.getenv('ProgramFiles'),'Microsoft','Edge','Application','msedge.exe'))
-    edge<-edge[nzchar(edge)&file.exists(edge)]
-    if(.Platform$OS.type=='windows'&&length(edge))processx::process$new(edge[1L],c(paste0('--app=',url),'--window-size=1200,920'),cleanup=FALSE,windows_hide_window=TRUE)
-    else utils::browseURL(url)
-  }
+  if(isTRUE(launch)) .ai_launch_web(url)
   shutdown<-function(){writeLines('quit',file.path(box,'quit'));invisible(NULL)}
   invisible(structure(list(url=url,close=shutdown,path=box,history_dir=history_dir),class='jjstat_ai_window'))
+}
+#' Launch web
+#'
+#' @description Internal implementation for the jjstat AI interface.
+#' @return An internal helper result, invisibly where applicable.
+#' @keywords internal
+#' @noRd
+#' @param url Internal url argument.
+#' @param wide Internal wide argument.
+.ai_launch_web <- function(url,wide=FALSE) {
+    edge<-c(Sys.which('msedge.exe'),file.path(Sys.getenv('ProgramFiles(x86)'),'Microsoft','Edge','Application','msedge.exe'),file.path(Sys.getenv('ProgramFiles'),'Microsoft','Edge','Application','msedge.exe'))
+    edge<-edge[nzchar(edge)&file.exists(edge)]
+    if(.Platform$OS.type=='windows'&&length(edge))processx::process$new(edge[1L],c(paste0('--app=',url),if(wide)'--window-size=1720,980' else '--window-size=1200,920'),cleanup=FALSE,windows_hide_window=TRUE)
+    else utils::browseURL(url)
+  invisible(url)
 }

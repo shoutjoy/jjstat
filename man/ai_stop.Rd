@@ -24,6 +24,7 @@ Other AI assistance:
 \code{\link[=ai_history]{ai_history()}},
 \code{\link[=ai_last_response]{ai_last_response()}},
 \code{\link[=ai_load_model]{ai_load_model()}},
+\code{\link[=ai_md]{ai_md()}},
 \code{\link[=ai_models]{ai_models()}},
 \code{\link[=ai_settings]{ai_settings()}},
 \code{\link[=ai_test_connection]{ai_test_connection()}},

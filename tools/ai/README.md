@@ -14,8 +14,8 @@
 
 ## AI 함수 문서와 패키지 등록 검사
 
-`Rscript --vanilla tools/ai/verify_documentation.R`는 공개 AI 함수 25개의
-`@export`, 도움말 인수·반환값, 내부 함수 43개의 roxygen 주석과 비공개 구분을
+`Rscript --vanilla tools/ai/verify_documentation.R`는 공개 AI 함수 30개의
+`@export`, 도움말 인수·반환값, 내부 함수의 roxygen 주석과 비공개 구분을
 검사합니다. `--installed`를 추가하면 현재 R 라이브러리의 `jjstat::` 함수와
 도움말 등록까지 검사합니다. 전체 기능 안내는 `help("ai", package = "jjstat")`입니다.
 
@@ -23,3 +23,13 @@ R 4.3과 R 4.4는 사용자 라이브러리가 다릅니다. 한 버전에서 �
 다른 버전에도 갱신되는 것은 아니므로, RStudio에서 사용하는 R 버전으로
 패키지를 다시 설치하고 R 세션을 재시작해야 합니다. 설치 위치와 버전은
 `find.package("jjstat")`, `packageVersion("jjstat")`, `.libPaths()`로 확인합니다.
+
+
+## 2026-12-04 통합 추가
+
+MD Pro 회귀 검증: `Rscript --vanilla tools/ai/verify_mdpro.R`.
+로컬 모의 AI와 모의 Viewer를 Edge/Playwright에 연결하며 실제 외부 AI를 요청하지 않습니다.
+새 공개 함수는 ai_md 및 네 공급자의 *_md 단축 함수이며, ai_md("exaone")도 지원합니다.
+질문창의 수동 실행 검증은 auto_run=FALSE를 명시하고, Tk 검증에 자동 실행 사례를 포함합니다.
+
+포트 8765가 사용 중이면 `node tools/ai/verify_mdpro.cjs --frontend-only`로 화면 검증을 실행합니다. 자동 실행과 연결 안내는 `Rscript --vanilla tools/ai/verify_autorun.R`로 검사합니다.

@@ -826,7 +826,7 @@
     stop(provider, ' HTTP \uc694\uccad \uc2e4\ud328 (HTTP ',
          if (is.na(http_code)) '\ubbf8\ud655\uc778' else http_code,
          ', curl \uc885\ub8cc ', status, '): ', substr(api_message, 1L, 1800L),
-         suggestion, call. = FALSE)
+         suggestion, .ai_connection_hint(provider,url,status), call. = FALSE)
   }
   if (!isTRUE(stream)) {
     .ai_parse(raw, provider, FALSE, show, finish, usage, activity)
