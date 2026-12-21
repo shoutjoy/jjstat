@@ -4,16 +4,16 @@
 #' @param effect1 "IE"
 #' @param effect2 "IE"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -74,18 +74,16 @@ sem_effect_ie <- function(model_sem,
   library(tidyr)
   library(stringr)
 
-  res <- parameterEstimates(model_sem, ci = ci, standardized = TRUE) %>%
+  res <- .sem_effect_parameters(model_sem, ci, level, boot.ci.type) %>%
     filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))
 
   if (ci) {
     res <- res %>%
-      select("Path" = lhs, rhs, est, "std" = std.all, se, z, pvalue, ci.lower, ci.upper) %>%
-      mutate(sig = ifelse(pvalue < .001, "***",
-                          ifelse(pvalue < .01, "**",
-                                 ifelse(pvalue < .05, "*", "")))) %>%
-      mutate(z = paste0(round(z, 2), " ", sig)) %>%
-      mutate(CI_95 = paste0("[", round(ci.lower, 3), ", ", round(ci.upper, 3), "]")) %>%
-      select(-se, -pvalue)
+      dplyr::select("Path" = lhs, rhs, est, "std" = std.all,
+                    se, z, pvalue, ci.lower, ci.upper) %>%
+      .sem_effect_ci_columns(digits) %>%
+      dplyr::select(-se, -pvalue)
+    res$z <- round(res$z, 2)
   } else {
     res <- res %>%
       select("Path" = lhs, rhs, est, "std" = std.all, se, z, pvalue)
@@ -104,16 +102,16 @@ sem_effect_ie <- function(model_sem,
 #' @param effect1 "IE"
 #' @param effect2 "IE"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -174,18 +172,16 @@ IE_effect <- function(model_sem,
   library(tidyr)
   library(stringr)
 
-  res <- parameterEstimates(model_sem, ci = ci, standardized = TRUE) %>%
+  res <- .sem_effect_parameters(model_sem, ci, level, boot.ci.type) %>%
     filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))
 
   if (ci) {
     res <- res %>%
-      select("Path" = lhs, rhs, est, "std" = std.all, se, z, pvalue, ci.lower, ci.upper) %>%
-      mutate(sig = ifelse(pvalue < .001, "***",
-                          ifelse(pvalue < .01, "**",
-                                 ifelse(pvalue < .05, "*", "")))) %>%
-      mutate(z = paste0(round(z, 2), " ", sig)) %>%
-      mutate(CI_95 = paste0("[", round(ci.lower, 3), ", ", round(ci.upper, 3), "]")) %>%
-      select(-se, -pvalue)
+      dplyr::select("Path" = lhs, rhs, est, "std" = std.all,
+                    se, z, pvalue, ci.lower, ci.upper) %>%
+      .sem_effect_ci_columns(digits) %>%
+      dplyr::select(-se, -pvalue)
+    res$z <- round(res$z, 2)
   } else {
     res <- res %>%
       select("Path" = lhs, rhs, est, "std" = std.all, se, z, pvalue)
@@ -203,16 +199,16 @@ IE_effect <- function(model_sem,
 #' @param effect1 "IE"
 #' @param effect2 "IE"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -268,16 +264,15 @@ TE_effect <- function(model_sem, effect1="TE", effect2="te",
 
   library(dplyr)
   library(tidyr)
-  res = parameterEstimates(model_sem, ci=ci, stand=T)%>%
+  res = .sem_effect_parameters(model_sem, ci, level, boot.ci.type)%>%
     filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
     select("가설" = lhs, "Path" = rhs, est, "std"= std.all, se, z, pvalue,
-           dplyr::any_of(if (ci) c("ci.lower", "ci.upper") else character()))%>%
-    p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))
+           dplyr::any_of(if (ci) c("ci.lower", "ci.upper") else character()))
 
   if (ci) {
-    res <- res %>%
-      mutate(CI_95p = paste0("[", round(ci.lower, 3), ", ",
-                            round(ci.upper, 3), "]"))
+    res <- .sem_effect_ci_columns(res, digits)
+  } else {
+    res <- p_mark_sig(res, "pvalue") %>% dplyr::select(-dplyr::any_of("vars"))
   }
 
   if(label){
@@ -295,16 +290,16 @@ TE_effect <- function(model_sem, effect1="TE", effect2="te",
 #' @param effect1 "IE"
 #' @param effect2 "IE"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -360,16 +355,15 @@ sem_effect_te <- function(model_sem, effect1="TE", effect2="te",
 
   library(dplyr)
   library(tidyr)
-  res = parameterEstimates(model_sem, ci=ci, stand=T)%>%
+  res = .sem_effect_parameters(model_sem, ci, level, boot.ci.type)%>%
     filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
     select("가설" = lhs, "Path" = rhs, est, "std"= std.all, se, z, pvalue,
-           dplyr::any_of(if (ci) c("ci.lower", "ci.upper") else character()))%>%
-    p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))
+           dplyr::any_of(if (ci) c("ci.lower", "ci.upper") else character()))
 
   if (ci) {
-    res <- res %>%
-      mutate(CI_95p = paste0("[", round(ci.lower, 3), ", ",
-                            round(ci.upper, 3), "]"))
+    res <- .sem_effect_ci_columns(res, digits)
+  } else {
+    res <- p_mark_sig(res, "pvalue") %>% dplyr::select(-dplyr::any_of("vars"))
   }
 
   if(label){
@@ -388,16 +382,16 @@ sem_effect_te <- function(model_sem, effect1="TE", effect2="te",
 #' @param effect1 "Diff"
 #' @param effect2 "diff"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -456,19 +450,16 @@ sem_effect_diff <- function(model_sem,
   library(dplyr)
   library(tidyr)
   if(ci){
-    res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
-      filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
-      select("가설" = lhs,"경로효과차이" = rhs, est, "std" = std.all, se,
-             z, pvalue, ci.lower, ci.upper)%>%
-      p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))%>%
-      Round(3)%>%
-      unite(z, z, sig, sep=" ")%>%
-      unite(CI_95, ci.lower, ci.upper, sep=", ")%>%
-      # unite(z, z, sig, sep=" ")%>%
-      mutate(CI_95p = paste0("[", CI_95,"]"))%>%select(-CI_95,-se)
-
+    res <- .sem_effect_parameters(model_sem, TRUE, level, boot.ci.type) %>%
+      dplyr::filter(op == ":=" & (stringr::str_detect(lhs, effect1) |
+                                  stringr::str_detect(lhs, effect2))) %>%
+      dplyr::select("가설" = lhs, "경로효과차이" = rhs, est, "std" = std.all,
+                    se, z, pvalue, ci.lower, ci.upper) %>%
+      .sem_effect_ci_columns(digits) %>%
+      Round(digits) %>%
+      dplyr::select(-se)
   }else{
-    res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
+    res = .sem_effect_parameters(model_sem, ci, level, boot.ci.type)%>%
       filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
       select("가설" = lhs,"경로효과차이" = rhs, est, "std"= std.all, se,
              z, pvalue)%>%
@@ -491,16 +482,16 @@ sem_effect_diff <- function(model_sem,
 #' @param effect1 "Diff"
 #' @param effect2 "diff"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -559,19 +550,16 @@ Diff_effect <- function(model_sem,
   library(dplyr)
   library(tidyr)
   if(ci){
-    res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
-      filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
-      select("가설" = lhs,"경로효과차이" = rhs, est, "std" = std.all, se,
-             z, pvalue, ci.lower, ci.upper)%>%
-      p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))%>%
-      Round(3)%>%
-      unite(z, z, sig, sep=" ")%>%
-      unite(CI_95, ci.lower, ci.upper, sep=", ")%>%
-      # unite(z, z, sig, sep=" ")%>%
-      mutate(CI_95p = paste0("[", CI_95,"]"))%>%select(-CI_95,-se)
-
+    res <- .sem_effect_parameters(model_sem, TRUE, level, boot.ci.type) %>%
+      dplyr::filter(op == ":=" & (stringr::str_detect(lhs, effect1) |
+                                  stringr::str_detect(lhs, effect2))) %>%
+      dplyr::select("가설" = lhs, "경로효과차이" = rhs, est, "std" = std.all,
+                    se, z, pvalue, ci.lower, ci.upper) %>%
+      .sem_effect_ci_columns(digits) %>%
+      Round(digits) %>%
+      dplyr::select(-se)
   }else{
-    res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
+    res = .sem_effect_parameters(model_sem, ci, level, boot.ci.type)%>%
       filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
       select("가설" = lhs,"경로효과차이" = rhs, est, "std"= std.all, se,
              z, pvalue)%>%

@@ -47,14 +47,16 @@ test_that("SEM contrasts and totals support bootstrap CIs and Markdown output", 
       expect_equal(totals[[1]], expected_total$lhs)
       expect_equal(gaps$est, if (ci) round(expected_gap$est, 3) else expected_gap$est)
       expect_equal(totals$est, expected_total$est)
-      expect_equal("CI_95p" %in% names(gaps), ci)
-      expect_equal("ci.lower" %in% names(totals), ci)
+      expect_equal("CI_95" %in% names(gaps), ci)
+      expect_false(any(c("ci.lower", "ci.upper") %in% names(totals)))
+      expect_equal("CI_sig" %in% names(totals), ci)
       expect_equal("Path" %in% names(totals), label)
-      expect_equal(ncol(gaps), if (ci) 6L + label else 7L + label)
+      expect_equal(ncol(gaps), 7L + label)
       if (ci) {
-        expect_equal(totals$ci.lower, expected_total$ci.lower)
-        expect_equal(totals$ci.upper, expected_total$ci.upper)
-        expect_equal(gaps$CI_95p, paste0("[", round(expected_gap$ci.lower, 3),
+        expect_equal(totals$CI_sig, ifelse(expected_total$ci.lower > 0 | expected_total$ci.upper < 0, "*", ""))
+        expect_equal(gaps$CI_sig, ifelse(expected_gap$ci.lower > 0 | expected_gap$ci.upper < 0, "*", ""))
+        expect_type(gaps$z, "double")
+        expect_equal(gaps$CI_95, paste0("[", round(expected_gap$ci.lower, 3),
                                         ", ", round(expected_gap$ci.upper, 3), "]"))
       }
     }
@@ -71,7 +73,7 @@ test_that("SEM contrasts and totals support bootstrap CIs and Markdown output", 
   skip_if_not_installed("kableExtra")
   html <- fit %>% sem_effect_te("total", "total", ci = TRUE) %>% md()
   expect_match(as.character(html), "total_effect", fixed = TRUE)
-  expect_match(as.character(html), "CI_95p", fixed = TRUE)
+  expect_match(as.character(html), "CI_95", fixed = TRUE)
   html_gap <- fit %>% sem_effect_diff("gap", "gap", ci = TRUE) %>% md()
   expect_match(as.character(html_gap), "gap13_d_ti", fixed = TRUE)
 })

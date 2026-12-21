@@ -22,18 +22,18 @@ DE_effect(
 
 \item{effect2}{select op 2nd option}
 
-\item{boot}{If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+\item{boot}{If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 bootstrap confidence intervals. Requires a fit with se="bootstrap".
 This mode always includes H (labels or defined-effect formulas) and ci,
-regardless of label or ci. FALSE preserves the legacy output.}
+regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.}
 
-\item{level}{Confidence level for bootstrap intervals; default 0.95.}
+\item{level}{Confidence level for intervals; default 0.95.}
 
 \item{boot.ci.type}{Bootstrap interval type passed to lavaan; default "perc".}
 
-\item{digits}{Number of decimal places in bootstrap output; default 3.}
+\item{digits}{Number of decimal places in confidence interval output; default 3.}
 
-\item{unite}{In bootstrap mode, append ci_sig to B when TRUE.}
+\item{unite}{In bootstrap mode, append CI_sig to B when TRUE.}
 }
 \value{
 repot

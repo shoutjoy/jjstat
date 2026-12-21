@@ -1,3 +1,38 @@
+.sem_effect_parameters <- function(model_sem, ci, level, boot.ci.type) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
+      level <= 0 || level >= 1) {
+    stop("level must be a number between 0 and 1.", call. = FALSE)
+  }
+  args <- list(object = model_sem, standardized = TRUE, ci = ci, level = level)
+  # lavaan 0.7 uses snake_case; earlier releases use boot.ci.type.
+  ci_arg <- if ("boot_ci_type" %in% names(formals(lavaan::parameterEstimates))) {
+    "boot_ci_type"
+  } else {
+    "boot.ci.type"
+  }
+  args[[ci_arg]] <- boot.ci.type
+  do.call(lavaan::parameterEstimates, args)
+}
+
+.sem_effect_ci_columns <- function(data, digits = 3, unite = FALSE,
+                                   unite_col = NULL) {
+  lower <- data$ci.lower
+  upper <- data$ci.upper
+  missing_ci <- is.na(lower) | is.na(upper)
+  data$CI_95 <- sprintf("[%s, %s]", round(lower, digits), round(upper, digits))
+  data$CI_95[missing_ci] <- NA_character_
+  # Decide before rounding, and independently of the normal-theory p value.
+  data$CI_sig <- rep("", nrow(data))
+  data$CI_sig[which(lower > 0 | upper < 0)] <- "*"
+  data$CI_sig[missing_ci] <- NA_character_
+  if (unite && !is.null(unite_col)) {
+    if (!unite_col %in% names(data)) stop("Unknown unite_col: ", unite_col)
+    data[[unite_col]] <- sprintf("%s%s", round(data[[unite_col]], digits),
+                                 ifelse(is.na(data$CI_sig), "", data$CI_sig))
+  }
+  data[, !names(data) %in% c("ci.lower", "ci.upper", "sig"), drop = FALSE]
+}
+
 # Internal helpers shared by the SEM effect summaries.
 .sem_effect_boot_parameters <- function(model_sem, level, boot.ci.type) {
   if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
@@ -8,15 +43,7 @@
   if (!identical(options$se, "bootstrap")) {
     stop('boot=TRUE requires a model fitted with se="bootstrap".', call. = FALSE)
   }
-  args <- list(object = model_sem, standardized = TRUE, ci = TRUE, level = level)
-  # lavaan 0.7 uses snake_case; earlier releases use boot.ci.type.
-  ci_arg <- if ("boot_ci_type" %in% names(formals(lavaan::parameterEstimates))) {
-    "boot_ci_type"
-  } else {
-    "boot.ci.type"
-  }
-  args[[ci_arg]] <- boot.ci.type
-  do.call(lavaan::parameterEstimates, args)
+  .sem_effect_parameters(model_sem, TRUE, level, boot.ci.type)
 }
 
 .sem_effect_boot_table <- function(pe, digits = 3, unite = FALSE) {
@@ -33,18 +60,12 @@
   effect[paths] <- paste0(pe$rhs[paths], sep[paths], pe$lhs[paths])
   hypothesis <- if ("label" %in% names(pe)) pe$label else rep("", nrow(pe))
   hypothesis[defined] <- pe$rhs[defined]
-  missing_ci <- is.na(pe$ci.lower) | is.na(pe$ci.upper)
-  ci_sig <- rep("", nrow(pe))
-  ci_sig[which(pe$ci.lower > 0 | pe$ci.upper < 0)] <- "*"
-  ci_sig[missing_ci] <- NA_character_
-  ci <- sprintf("[%s, %s]", round(pe$ci.lower, digits),
-                round(pe$ci.upper, digits))
-  ci[missing_ci] <- NA_character_
+  intervals <- .sem_effect_ci_columns(pe, digits)
   b <- round(pe$est, digits)
-  if (unite) b <- sprintf("%s%s", b, ifelse(is.na(ci_sig), "", ci_sig))
+  if (unite) b <- sprintf("%s%s", b, ifelse(is.na(intervals$CI_sig), "", intervals$CI_sig))
   tibble::tibble(Effect = effect, H = hypothesis, B = b,
                  SE = round(pe$se, digits), Beta = round(pe$std.all, digits),
-                 ci = ci, ci_sig = ci_sig)
+                 CI_95 = intervals$CI_95, CI_sig = intervals$CI_sig)
 }
 
 .sem_effect_boot_defined <- function(model_sem, patterns, level, boot.ci.type,
@@ -71,14 +92,14 @@
 #' @param effect  select op
 #' @param effect2  select op 2nd option
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return repot
 #' @export
 #'
@@ -228,19 +249,19 @@ library(tidyr)
 #' @param model_sem  lavaan object
 #' @param effect  select op
 #' @param effect2  select op 2nd option
-#' @param ci FALSE
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #' @param lower 8th col select
 #' @param upper 9th col select
-#' @param unite Unite p + sig in legacy mode; append ci_sig to B in bootstrap mode.
+#' @param unite Unite p + sig in legacy mode; append CI_sig to B in bootstrap mode.
 #' @param unite_col select "z"
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param digits Number of decimal places in confidence interval output; default 3.
 #' @return repot
 #' @export
 #'
@@ -311,7 +332,7 @@ sem_effect <- function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
   library(tidyr)
 
 
-  res0 = lavaan::parameterEstimates(model_sem, ci= TRUE, stand=T)
+  res0 = .sem_effect_parameters(model_sem, TRUE, level, boot.ci.type)
   arrow = ifelse(effect=="~"," -> ",
                  ifelse(effect== "=~"," <- ",
                         ifelse (effect== "~~"," ~~ ",
@@ -322,91 +343,17 @@ sem_effect <- function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
                                  ifelse(effect == ":=", ": ","_") ) ))
 
   if(ci){
-
-    # Check if 'label' column exists
-    if ("label" %in% colnames(res0)) {
-
-      if(is.null(effect2)){
-        res1 = res0 %>%
-          dplyr::filter(op == effect) %>%
-          tidyr::unite(Path, rhs, lhs, sep = arrow) %>%
-          dplyr::select(Path, "H" = label, "est"=est, "std" = std.all, se, z, pvalue,
-                        ci.lower, ci.upper) %>%
-          unite_ci( "ci.lower" , "ci.upper","[","]") %>%
-          p_mark_sig("pvalue",unite=unite, unite_col= unite_col)
-
-        # cat("\nlabel,not effect2, ci, unite\n")
-
-        res = res1
-
-
-
-
-      }else{
-        res1 = res0 %>%
-          dplyr::filter(op == effect) %>%
-          tidyr::unite(Path, rhs, lhs, sep = arrow) %>%
-          dplyr::select(Path, "H" = label, est, "std" = std.all, se, z, pvalue,
-                        ci.lower, ci.upper) %>%
-          unite_ci( "ci.lower" , "ci.upper","[","]")%>%
-          p_mark_sig("pvalue",unite=unite, unite_col= unite_col)
-
-
-        res2 = res0 %>%
-          dplyr::filter(op == effect2) %>%
-          # filter(op %in% c(effect2) ) %>%
-          tidyr::unite(Path, rhs, lhs, sep = arrow2) %>%
-          dplyr::select(Path, "H" = label, est, "std" = std.all, se, z, pvalue,
-                        ci.lower, ci.upper) %>%
-          unite_ci(lower,upper,"[","]")%>%
-          p_mark_sig("pvalue",unite=unite, unite_col= unite_col)
-
-
-        # cat("\nlabel, ci, unite\n")
-        res = bind_rows(res1, res2 )
-      }
-
-
-    } else {
-      if(is.null(effect2)){
-        res1 = res0 %>%
-          dplyr::filter(op == effect) %>%
-          tidyr::unite(Path, rhs, lhs, sep = arrow) %>%
-          dplyr::select(Path,  est, "std" = std.all, se, z, pvalue,
-                        ci.lower, ci.upper) %>%
-          unite_ci(lower,upper,"[","]")%>%
-          p_mark_sig("pvalue",unite=unite, unite_col= unite_col)
-
-
-
-        # cat("\n  not effect2, ci, unite\n")
-        res = res1
-
-      }else{
-        res1 = res0 %>%
-          dplyr::filter(op == effect) %>%
-          tidyr::unite(Path, rhs, lhs, sep = arrow) %>%
-          dplyr::select(Path, est, "std" = std.all, se, z, pvalue,
-                        ci.lower, ci.upper) %>%
-          unite_ci(lower,upper,"[","]")%>%
-          p_mark_sig("pvalue",unite=unite, unite_col= unite_col)
-
-        res2 = res0 %>%
-          dplyr::filter(op == effect2) %>%
-          tidyr::unite(Path, rhs, lhs, sep = arrow2) %>%
-          dplyr::select(Path,  est, "std" = std.all, se, z, pvalue,
-                        ci.lower, ci.upper) %>%
-          unite_ci(lower,upper,"[","]")%>%
-          p_mark_sig("pvalue",unite=unite, unite_col= unite_col)
-
-
-        # cat("\n   ci, unite\n")
-        res = bind_rows(res1, res2 )
-      }
+    make_ci <- function(op, sep) {
+      data <- res0 %>%
+        dplyr::filter(.data$op == .env$op) %>%
+        tidyr::unite(Path, rhs, lhs, sep = sep) %>%
+        dplyr::select(Path, dplyr::any_of("label"), est, "std" = std.all,
+                      se, z, pvalue, ci.lower, ci.upper)
+      if ("label" %in% names(data)) names(data)[names(data) == "label"] <- "H"
+      .sem_effect_ci_columns(data, digits, unite, unite_col)
     }
-
-
-
+    res <- make_ci(effect, arrow)
+    if (!is.null(effect2)) res <- dplyr::bind_rows(res, make_ci(effect2, arrow2))
   }else{
 
     # Check if 'label' column exists
@@ -625,16 +572,16 @@ sem_effect <- function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
 #' @param effect2 "IE"
 #' @param effect3 "TE"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param digits Number of decimal places in bootstrap output; default 3.
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param digits Number of decimal places in confidence interval output; default 3.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -691,19 +638,16 @@ sem_effect_ci <- function(model_sem,
 
   library(dplyr)
   library(tidyr)
-  res = lavaan::parameterEstimates(model_sem, ci=ci, stand=T)%>%
-    dplyr::filter(op==":=" & str_detect(lhs, effect1) | str_detect(lhs, effect2) |  str_detect(lhs, effect3))
+  res = .sem_effect_parameters(model_sem, ci, level, boot.ci.type)%>%
+    dplyr::filter(op==":=" & (stringr::str_detect(lhs, effect1) | stringr::str_detect(lhs, effect2) |  stringr::str_detect(lhs, effect3)))
 
   if(ci){
-    res = res%>%select("Path"=lhs, rhs, est, "std"= std.all,
-                       se, z, pvalue, ci.lower, ci.upper)%>%
-      p_mark_sig("pvalue" )%>%select(-se, -pvalue)%>%
-      Round(3)%>%
-      tidyr::unite(CI_95, ci.lower, ci.upper, sep=", ")%>%
-      tidyr::unite(z, z, sig, sep=" ")%>%
-      dplyr::mutate(CI_95p = paste0("[", CI_95,"]"))%>%select(-CI_95)
-
-
+    res <- res %>%
+      dplyr::select("Path" = lhs, rhs, est, "std" = std.all,
+                    se, z, pvalue, ci.lower, ci.upper) %>%
+      .sem_effect_ci_columns(digits) %>%
+      dplyr::select(-se, -pvalue)
+    res <- Round(res, digits)
   }else{
     res = res%>%
       dplyr::select("Path"=lhs, rhs, est, "std"= std.all, se, z, pvalue)%>%
@@ -726,16 +670,16 @@ sem_effect_ci <- function(model_sem,
 #' @param effect1 "IE"
 #' @param effect2 "IE"
 #' @param label label
-#' @param ci confidence interval
+#' @param ci Include CI_95 and CI_sig, omitting ci.lower, ci.upper and sig.
 #' @param digits digits=3
 #'
-#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, CI_95 and CI_sig using
 #'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
 #'   This mode always includes H (labels or defined-effect formulas) and ci,
-#'   regardless of label or ci. FALSE preserves the legacy output.
-#' @param level Confidence level for bootstrap intervals; default 0.95.
+#'   regardless of label or ci. FALSE uses the regular summary; CI output includes CI_95 and CI_sig.
+#' @param level Confidence level for intervals; default 0.95.
 #' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
-#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
+#' @param unite In bootstrap mode, append CI_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -792,19 +736,16 @@ sem_effect_ind <- function(model_sem,
 
   library(dplyr)
   library(tidyr)
-  res = lavaan::parameterEstimates(model_sem, ci=ci, stand=T)%>%
-    dplyr::filter(op==":=" & str_detect(lhs, effect1) |str_detect(lhs, effect2))
+  res = .sem_effect_parameters(model_sem, ci, level, boot.ci.type)%>%
+    dplyr::filter(op==":=" & (stringr::str_detect(lhs, effect1) |stringr::str_detect(lhs, effect2)))
 
   if(ci){
-    res = res%>%select("Path"=lhs, rhs, est, "std"= std.all,
-                       se, z, pvalue, ci.lower, ci.upper)%>%
-      p_mark_sig("pvalue", digits = digits )%>%select(-se, -pvalue)%>%
-      Round(digits)%>%
-      tidyr::unite(CI_95, ci.lower, ci.upper, sep=", ")%>%
-      tidyr::unite(z, z, sig, sep=" ")%>%
-      dplyr::mutate(CI_95p = paste0("[", CI_95,"]"))%>%select(-CI_95)
-
-
+    res <- res %>%
+      dplyr::select("Path" = lhs, rhs, est, "std" = std.all,
+                    se, z, pvalue, ci.lower, ci.upper) %>%
+      .sem_effect_ci_columns(digits) %>%
+      dplyr::select(-se, -pvalue)
+    res <- Round(res, digits)
   }else{
     res = res%>%
       dplyr::select("Path"=lhs, rhs, est, "std"= std.all, se, z, pvalue)%>%
