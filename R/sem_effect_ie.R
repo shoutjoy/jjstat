@@ -233,10 +233,16 @@ TE_effect = function(model_sem, effect1="TE", effect2="te",
   library(dplyr)
   library(tidyr)
   res = parameterEstimates(model_sem, ci=ci, stand=T)%>%
-    filter(op==":=" & str_detect(lhs, effect1))%>%
-    filter(str_detect(lhs, effect2))%>%
-    select("가설" = lhs, "Path" = rhs, est, "std"= std.all, se, z, pvalue)%>%
-    p_mark_sig("pvalue") %>%select(-vars)
+    filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
+    select("가설" = lhs, "Path" = rhs, est, "std"= std.all, se, z, pvalue,
+           dplyr::any_of(if (ci) c("ci.lower", "ci.upper") else character()))%>%
+    p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))
+
+  if (ci) {
+    res <- res %>%
+      mutate(CI_95p = paste0("[", round(ci.lower, 3), ", ",
+                            round(ci.upper, 3), "]"))
+  }
 
   if(label){
     res = res
@@ -307,10 +313,16 @@ sem_effect_te = function(model_sem, effect1="TE", effect2="te",
   library(dplyr)
   library(tidyr)
   res = parameterEstimates(model_sem, ci=ci, stand=T)%>%
-    filter(op==":=" & str_detect(lhs, effect1))%>%
-    filter(str_detect(lhs, effect2))%>%
-    select("가설" = lhs, "Path" = rhs, est, "std"= std.all, se, z, pvalue)%>%
-    p_mark_sig("pvalue") %>%select(-vars)
+    filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
+    select("가설" = lhs, "Path" = rhs, est, "std"= std.all, se, z, pvalue,
+           dplyr::any_of(if (ci) c("ci.lower", "ci.upper") else character()))%>%
+    p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))
+
+  if (ci) {
+    res <- res %>%
+      mutate(CI_95p = paste0("[", round(ci.lower, 3), ", ",
+                            round(ci.upper, 3), "]"))
+  }
 
   if(label){
     res = res
@@ -385,10 +397,10 @@ sem_effect_diff = function(model_sem,
   library(tidyr)
   if(ci){
     res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
-      filter(op == ":=" & str_detect(lhs, effect1) | str_detect(lhs, effect2))%>%
+      filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
       select("가설" = lhs,"경로효과차이" = rhs, est, "std" = std.all, se,
              z, pvalue, ci.lower, ci.upper)%>%
-      p_mark_sig("pvalue") %>%select(-vars)%>%
+      p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))%>%
       Round(3)%>%
       unite(z, z, sig, sep=" ")%>%
       unite(CI_95, ci.lower, ci.upper, sep=", ")%>%
@@ -397,10 +409,10 @@ sem_effect_diff = function(model_sem,
 
   }else{
     res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
-      filter(op == ":=" & str_detect(lhs, effect1) | str_detect(lhs, effect2))%>%
+      filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
       select("가설" = lhs,"경로효과차이" = rhs, est, "std"= std.all, se,
              z, pvalue)%>%
-      p_mark_sig("pvalue") %>%select(-vars)
+      p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))
   }
 
   if(label){
@@ -476,10 +488,10 @@ Diff_effect = function(model_sem,
   library(tidyr)
   if(ci){
     res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
-      filter(op == ":=" & str_detect(lhs, effect1) | str_detect(lhs, effect2))%>%
+      filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
       select("가설" = lhs,"경로효과차이" = rhs, est, "std" = std.all, se,
              z, pvalue, ci.lower, ci.upper)%>%
-      p_mark_sig("pvalue") %>%select(-vars)%>%
+      p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))%>%
       Round(3)%>%
       unite(z, z, sig, sep=" ")%>%
       unite(CI_95, ci.lower, ci.upper, sep=", ")%>%
@@ -488,10 +500,10 @@ Diff_effect = function(model_sem,
 
   }else{
     res = parameterEstimates(model_sem, ci = ci, stand = T)%>%
-      filter(op == ":=" & str_detect(lhs, effect1) | str_detect(lhs, effect2))%>%
+      filter(op == ":=" & (str_detect(lhs, effect1) | str_detect(lhs, effect2)))%>%
       select("가설" = lhs,"경로효과차이" = rhs, est, "std"= std.all, se,
              z, pvalue)%>%
-      p_mark_sig("pvalue") %>%select(-vars)
+      p_mark_sig("pvalue") %>%select(-dplyr::any_of("vars"))
   }
 
   if(label){
