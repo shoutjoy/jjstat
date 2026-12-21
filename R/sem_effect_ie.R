@@ -6,6 +6,14 @@
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -57,7 +65,11 @@ sem_effect_ie <- function(model_sem,
                           effect1 = "IE",
                           effect2 = "IE",
                           label = FALSE,
-                          ci = TRUE) {
+                          ci = TRUE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   library(stringr)
@@ -94,6 +106,14 @@ sem_effect_ie <- function(model_sem,
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -141,11 +161,15 @@ sem_effect_ie <- function(model_sem,
 #' fits2 %>% IE_effect()
 #' }
 #'
-IE_effect = function(model_sem,
+IE_effect <- function(model_sem,
                      effect1 = "IE",
                      effect2 = "IE",
                      label = FALSE,
-                     ci = TRUE) {
+                     ci = TRUE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   library(stringr)
@@ -181,6 +205,14 @@ IE_effect = function(model_sem,
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -228,8 +260,12 @@ IE_effect = function(model_sem,
 #' fits2 %>% TE_effect()
 #' }
 #'
-TE_effect = function(model_sem, effect1="TE", effect2="te",
-                     label=FALSE, ci=F){
+TE_effect <- function(model_sem, effect1="TE", effect2="te",
+                     label=FALSE, ci=F,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   res = parameterEstimates(model_sem, ci=ci, stand=T)%>%
@@ -261,6 +297,14 @@ TE_effect = function(model_sem, effect1="TE", effect2="te",
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -308,8 +352,12 @@ TE_effect = function(model_sem, effect1="TE", effect2="te",
 #' fits2 %>% sem_effect_te()
 #' }
 #'
-sem_effect_te = function(model_sem, effect1="TE", effect2="te",
-                     label=FALSE, ci=TRUE){
+sem_effect_te <- function(model_sem, effect1="TE", effect2="te",
+                     label=FALSE, ci=TRUE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   res = parameterEstimates(model_sem, ci=ci, stand=T)%>%
@@ -342,6 +390,14 @@ sem_effect_te = function(model_sem, effect1="TE", effect2="te",
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -388,11 +444,15 @@ sem_effect_te = function(model_sem, effect1="TE", effect2="te",
 #' summary(fits2, standardized=TRUE)
 #' fits2 %>% sem_effect_diff()
 #' }
-sem_effect_diff = function(model_sem,
+sem_effect_diff <- function(model_sem,
                        effect1 ="Diff",
                        effect2 ="diff",
                        label= FALSE,
-                       ci= TRUE){
+                       ci= TRUE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   if(ci){
@@ -433,6 +493,14 @@ sem_effect_diff = function(model_sem,
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -479,11 +547,15 @@ sem_effect_diff = function(model_sem,
 #' summary(fits2, standardized=TRUE)
 #' fits2 %>% Diff_effect()
 #' }
-Diff_effect = function(model_sem,
+Diff_effect <- function(model_sem,
                        effect1 ="Diff",
                        effect2 ="diff",
                        label= FALSE,
-                       ci=FALSE){
+                       ci=FALSE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   if(ci){

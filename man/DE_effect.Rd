@@ -4,7 +4,16 @@
 \alias{DE_effect}
 \title{SEM direct effect result}
 \usage{
-DE_effect(model_sem, effect = "~", effect2 = NULL)
+DE_effect(
+  model_sem,
+  effect = "~",
+  effect2 = NULL,
+  boot = FALSE,
+  level = 0.95,
+  boot.ci.type = "perc",
+  digits = 3,
+  unite = FALSE
+)
 }
 \arguments{
 \item{model_sem}{lavaan object}
@@ -12,6 +21,19 @@ DE_effect(model_sem, effect = "~", effect2 = NULL)
 \item{effect}{select op}
 
 \item{effect2}{select op 2nd option}
+
+\item{boot}{If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+bootstrap confidence intervals. Requires a fit with se="bootstrap".
+This mode always includes H (labels or defined-effect formulas) and ci,
+regardless of label or ci. FALSE preserves the legacy output.}
+
+\item{level}{Confidence level for bootstrap intervals; default 0.95.}
+
+\item{boot.ci.type}{Bootstrap interval type passed to lavaan; default "perc".}
+
+\item{digits}{Number of decimal places in bootstrap output; default 3.}
+
+\item{unite}{In bootstrap mode, append ci_sig to B when TRUE.}
 }
 \value{
 repot

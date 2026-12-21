@@ -1,9 +1,84 @@
+# Internal helpers shared by the SEM effect summaries.
+.sem_effect_boot_parameters <- function(model_sem, level, boot.ci.type) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
+      level <= 0 || level >= 1) {
+    stop("level must be a number between 0 and 1.", call. = FALSE)
+  }
+  options <- lavaan::lavInspect(model_sem, "options")
+  if (!identical(options$se, "bootstrap")) {
+    stop('boot=TRUE requires a model fitted with se="bootstrap".', call. = FALSE)
+  }
+  args <- list(object = model_sem, standardized = TRUE, ci = TRUE, level = level)
+  # lavaan 0.7 uses snake_case; earlier releases use boot.ci.type.
+  ci_arg <- if ("boot_ci_type" %in% names(formals(lavaan::parameterEstimates))) {
+    "boot_ci_type"
+  } else {
+    "boot.ci.type"
+  }
+  args[[ci_arg]] <- boot.ci.type
+  do.call(lavaan::parameterEstimates, args)
+}
+
+.sem_effect_boot_table <- function(pe, digits = 3, unite = FALSE) {
+  if (!is.numeric(digits) || length(digits) != 1L || is.na(digits) ||
+      !is.finite(digits) || digits < 0 || digits != as.integer(digits)) {
+    stop("digits must be a non-negative integer.", call. = FALSE)
+  }
+  defined <- pe$op == ":="
+  arrow <- c("~" = " -> ", "=~" = " <- ", "~~" = " ~~ ")
+  sep <- unname(arrow[pe$op])
+  sep[is.na(sep)] <- " _ "
+  effect <- pe$lhs
+  paths <- which(!defined)
+  effect[paths] <- paste0(pe$rhs[paths], sep[paths], pe$lhs[paths])
+  hypothesis <- if ("label" %in% names(pe)) pe$label else rep("", nrow(pe))
+  hypothesis[defined] <- pe$rhs[defined]
+  missing_ci <- is.na(pe$ci.lower) | is.na(pe$ci.upper)
+  ci_sig <- rep("", nrow(pe))
+  ci_sig[which(pe$ci.lower > 0 | pe$ci.upper < 0)] <- "*"
+  ci_sig[missing_ci] <- NA_character_
+  ci <- sprintf("[%s, %s]", round(pe$ci.lower, digits),
+                round(pe$ci.upper, digits))
+  ci[missing_ci] <- NA_character_
+  b <- round(pe$est, digits)
+  if (unite) b <- sprintf("%s%s", b, ifelse(is.na(ci_sig), "", ci_sig))
+  tibble::tibble(Effect = effect, H = hypothesis, B = b,
+                 SE = round(pe$se, digits), Beta = round(pe$std.all, digits),
+                 ci = ci, ci_sig = ci_sig)
+}
+
+.sem_effect_boot_defined <- function(model_sem, patterns, level, boot.ci.type,
+                                     digits, unite) {
+  pe <- .sem_effect_boot_parameters(model_sem, level, boot.ci.type)
+  keep <- rep(FALSE, nrow(pe))
+  for (pattern in patterns) keep <- keep | grepl(pattern, pe$lhs)
+  pe <- pe[pe$op == ":=" & keep, , drop = FALSE]
+  .sem_effect_boot_table(pe, digits, unite)
+}
+
+.sem_effect_boot_paths <- function(model_sem, effect, effect2, level,
+                                   boot.ci.type, digits, unite) {
+  pe <- .sem_effect_boot_parameters(model_sem, level, boot.ci.type)
+  # Keep the requested operator order, including effect2.
+  rows <- unlist(lapply(c(effect, effect2), function(op) which(pe$op == op)),
+                 use.names = FALSE)
+  .sem_effect_boot_table(pe[rows, , drop = FALSE], digits, unite)
+}
+
 #' SEM direct effect result
 #'
 #' @param model_sem  lavaan object
 #' @param effect  select op
 #' @param effect2  select op 2nd option
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return repot
 #' @export
 #'
@@ -66,7 +141,11 @@
 #'
 
 
-DE_effect = function(model_sem, effect = "~", effect2= NULL){
+DE_effect <- function(model_sem, effect = "~", effect2= NULL,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_paths(
+    model_sem, effect, effect2, level, boot.ci.type, digits, unite))
+
 library(dplyr)
 library(tidyr)
 
@@ -152,9 +231,16 @@ library(tidyr)
 #' @param ci FALSE
 #' @param lower 8th col select
 #' @param upper 9th col select
-#' @param unite TRUE unite p +sig
+#' @param unite Unite p + sig in legacy mode; append ci_sig to B in bootstrap mode.
 #' @param unite_col select "z"
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
 #' @return repot
 #' @export
 #'
@@ -215,8 +301,12 @@ library(tidyr)
 #' }
 #'
 #'
-sem_effect = function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
-                       lower=8, upper=9, unite= FALSE, unite_col="z"){
+sem_effect <- function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
+                       lower=8, upper=9, unite= FALSE, unite_col="z",
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3) {
+  if (boot) return(.sem_effect_boot_paths(
+    model_sem, effect, effect2, level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
 
@@ -537,6 +627,14 @@ sem_effect = function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
 #' @param label label
 #' @param ci confidence interval
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param digits Number of decimal places in bootstrap output; default 3.
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -584,9 +682,13 @@ sem_effect = function(model_sem, effect = "~", effect2= NULL, ci=FALSE,
 #' fits2 %>% sem_effect_ie()
 #' }
 #'
-sem_effect_ci = function(model_sem,
+sem_effect_ci <- function(model_sem,
                          effect1 ="DE", effect2="IE", effect3="TE",
-                         label=FALSE, ci= TRUE ){
+                         label=FALSE, ci= TRUE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2, effect3), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   res = lavaan::parameterEstimates(model_sem, ci=ci, stand=T)%>%
@@ -627,6 +729,13 @@ sem_effect_ci = function(model_sem,
 #' @param ci confidence interval
 #' @param digits digits=3
 #'
+#' @param boot If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+#'   bootstrap confidence intervals. Requires a fit with se="bootstrap".
+#'   This mode always includes H (labels or defined-effect formulas) and ci,
+#'   regardless of label or ci. FALSE preserves the legacy output.
+#' @param level Confidence level for bootstrap intervals; default 0.95.
+#' @param boot.ci.type Bootstrap interval type passed to lavaan; default "perc".
+#' @param unite In bootstrap mode, append ci_sig to B when TRUE.
 #' @return parameterEstimates()
 #' @export
 #'
@@ -674,9 +783,13 @@ sem_effect_ci = function(model_sem,
 #' fits2 %>% sem_effect_ie()
 #' }
 #'
-sem_effect_ind = function(model_sem,
+sem_effect_ind <- function(model_sem,
                          effect1 ="DE", effect2="IE",
-                         digits=3, label=FALSE, ci= TRUE ){
+                         digits=3, label=FALSE, ci= TRUE,
+  boot = FALSE, level = 0.95, boot.ci.type = "perc", unite = FALSE) {
+  if (boot) return(.sem_effect_boot_defined(
+    model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
+
   library(dplyr)
   library(tidyr)
   res = lavaan::parameterEstimates(model_sem, ci=ci, stand=T)%>%

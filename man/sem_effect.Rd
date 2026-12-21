@@ -12,7 +12,11 @@ sem_effect(
   lower = 8,
   upper = 9,
   unite = FALSE,
-  unite_col = "z"
+  unite_col = "z",
+  boot = FALSE,
+  level = 0.95,
+  boot.ci.type = "perc",
+  digits = 3
 )
 }
 \arguments{
@@ -28,9 +32,20 @@ sem_effect(
 
 \item{upper}{9th col select}
 
-\item{unite}{TRUE unite p +sig}
+\item{unite}{Unite p + sig in legacy mode; append ci_sig to B in bootstrap mode.}
 
 \item{unite_col}{select "z"}
+
+\item{boot}{If TRUE, return Effect, H, B, SE, Beta, ci and ci_sig using
+bootstrap confidence intervals. Requires a fit with se="bootstrap".
+This mode always includes H (labels or defined-effect formulas) and ci,
+regardless of label or ci. FALSE preserves the legacy output.}
+
+\item{level}{Confidence level for bootstrap intervals; default 0.95.}
+
+\item{boot.ci.type}{Bootstrap interval type passed to lavaan; default "perc".}
+
+\item{digits}{Number of decimal places in bootstrap output; default 3.}
 }
 \value{
 repot
