@@ -59,7 +59,11 @@ web <- function(data, out=TRUE, tibble=TRUE,  digits = 3, font_size = 14, file =
 
   if(out){
     # Open an HTML file with a web browser
-    browseURL(html_file)
+    path <- normalizePath(html_file, winslash = "/", mustWork = TRUE)
+    url <- paste0(if (.Platform$OS.type == "windows") "file:///" else "file://",
+                  gsub("%2F", "/", utils::URLencode(path, reserved = TRUE), fixed = TRUE))
+    url <- sub("^file:///([A-Za-z])%3A", "file:///\\1:", url)
+    utils::browseURL(url)
   }else{
     if(tibble){
     tibble::tibble(data)

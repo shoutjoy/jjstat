@@ -78,6 +78,7 @@ Suggests:
   semptools,
   VIM,
   mice,
+  rmarkdown,
   rstudioapi,
   tcltk
 SystemRequirements: curl

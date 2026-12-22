@@ -2,33 +2,166 @@
 % Please edit documentation in R/lav_modelfit.R
 \name{lav_modelfit}
 \alias{lav_modelfit}
-\title{lavaan model fit}
+\title{Extract and Compare lavaan Model Fit Indices}
 \usage{
-lav_modelfit(..., nice_table = FALSE)
+lav_modelfit(
+  ...,
+  nice_table = FALSE,
+  fit_type = c("auto", "standard", "scaled", "robust"),
+  digits = 3,
+  ci = TRUE,
+  ci_level = 0.9,
+  delta = FALSE,
+  warn = TRUE
+)
 }
 \arguments{
-\item{...}{sem models}
+\item{...}{One or more fitted lavaan objects or a list of
+fitted lavaan objects. Named arguments are recommended
+when comparing multiple models.}
 
-\item{nice_table}{output model fit web}
+\item{nice_table}{Logical. If TRUE, returns a formatted
+HTML table using knitr::kable(). Default is FALSE.}
+
+\item{fit_type}{Character. Type of fit indices to extract:
+\describe{
+  \item{"standard"}{Conventional fit indices.}
+  \item{"scaled"}{Scaled fit indices.}
+  \item{"robust"}{Robust CFI, TLI, and RMSEA with scaled
+    chi-square statistics.}
+  \item{"auto"}{Selects a common fit-index type across models,
+    preferring robust, then scaled, then standard.}
+}}
+
+\item{digits}{Integer. Number of decimal places used for
+formatted confidence intervals and HTML output.
+Default is 3.}
+
+\item{ci}{Logical. If TRUE, combines RMSEA and its confidence
+interval into a single character column. Default is TRUE.}
+
+\item{ci_level}{Numeric. Confidence level for RMSEA.
+Default is 0.90.}
+
+\item{delta}{Logical. If TRUE, calculates differences in
+fit indices between consecutive models in the input order.
+Default is FALSE.}
+
+\item{warn}{Logical. If TRUE, issues warnings for
+non-converged models and unavailable fit indices.
+Default is TRUE.}
 }
 \value{
-data
+A tibble containing model fit indices.
+If nice_table = TRUE, returns a knitr HTML table.
 }
 \description{
-lavaan model fit
+Extracts and compares global model fit indices from one or more
+fitted lavaan models. Supports CFA, SEM, multiple-group CFA,
+and measurement invariance analysis.
+
+Unlike lavaanExtra::nice_fit(), this function directly extracts
+fit indices using lavaan::fitMeasures(), ensuring a consistent
+output structure even when some fit indices are unavailable.
+}
+\details{
+The function extracts the following fit indices:
+chi-square, degrees of freedom, p-value, chi-square/df,
+CFI, TLI, SRMR, RMSEA, and RMSEA confidence intervals.
+
+Unavailable fit indices are returned as NA rather than
+generating column-selection errors.
+
+When delta = TRUE, changes are calculated as the current
+model minus the immediately preceding model.
+
+SRMR is extracted without a scaled or robust suffix.
+Robust and scaled fit indices are not interchangeable.
 }
 \examples{
+model <- '
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+'
 
-\dontrun{
-#'
-example(sem)
+dat <- lavaan::HolzingerSwineford1939
+
+# Example 1: Single CFA model
+fit <- lavaan::cfa(model, data = dat)
 lav_modelfit(fit)
-lav_modelfit(fit, nice_table = T)
 
-lav_modelfit("model1"=fit,"model2"= fit)
+# Example 2: Numeric RMSEA and confidence limits
+lav_modelfit(fit, ci = FALSE)
 
-#'
+# Example 3: HTML table
+lav_modelfit(fit, nice_table = TRUE)
+
+# Example 4: Multiple-group CFA
+fit_config <- lavaan::cfa(
+  model, data = dat, group = "school"
+)
+
+fit_metric <- lavaan::cfa(
+  model, data = dat, group = "school",
+  group.equal = "loadings"
+)
+
+fit_scalar <- lavaan::cfa(
+  model, data = dat, group = "school",
+  group.equal = c("loadings", "intercepts")
+)
+
+fit_strict <- lavaan::cfa(
+  model, data = dat, group = "school",
+  group.equal = c("loadings", "intercepts", "residuals")
+)
+
+# Example 5: Measurement invariance comparison
+lav_modelfit(
+  Configural = fit_config,
+  Metric = fit_metric,
+  Scalar = fit_scalar,
+  Strict = fit_strict,
+  delta = TRUE
+)
+
+# Example 6: Input as a named list
+models <- list(
+  Configural = fit_config,
+  Metric = fit_metric,
+  Scalar = fit_scalar
+)
+
+lav_modelfit(models, delta = TRUE)
+
+# Example 7: Robust estimation
+fit_mlr <- lavaan::cfa(
+  model, data = dat, estimator = "MLR"
+)
+
+lav_modelfit(fit_mlr, fit_type = "robust")
+
+# Example 8: Automatic fit-index selection
+lav_modelfit(fit_mlr, fit_type = "auto")
+
+# Example 9: 95\% RMSEA confidence interval
+lav_modelfit(fit, ci_level = 0.95)
 }
+\references{
+Rosseel, Y. (2012).
+lavaan: An R package for structural equation modeling.
+Journal of Statistical Software, 48(2), 1-36.
+doi:10.18637/jss.v048.i02
 
-
+Chen, F. F. (2007).
+Sensitivity of goodness of fit indexes to lack of
+measurement invariance.
+Structural Equation Modeling, 14(3), 464-504.
+doi:10.1080/10705510701301834
+}
+\seealso{
+\code{\link[lavaan]{fitMeasures}},
+\code{\link[lavaan]{lavInspect}},
+\code{\link[lavaan]{lavTestLRT}}
 }

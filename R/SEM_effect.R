@@ -14,6 +14,7 @@
   do.call(lavaan::parameterEstimates, args)
 }
 
+
 .sem_effect_ci_columns <- function(data, digits = 3, unite = FALSE,
                                    unite_col = NULL) {
   lower <- data$ci.lower
@@ -85,6 +86,8 @@
                  use.names = FALSE)
   .sem_effect_boot_table(pe[rows, , drop = FALSE], digits, unite)
 }
+
+
 
 #' SEM direct effect result
 #'
@@ -728,9 +731,15 @@ sem_effect_ci <- function(model_sem,
 #' }
 #'
 sem_effect_ind <- function(model_sem,
-                         effect1 ="DE", effect2="IE",
-                         digits=3, label=FALSE, ci= TRUE,
-  boot = FALSE, level = 0.95, boot.ci.type = "perc", unite = FALSE) {
+                         effect1 ="DE",
+                         effect2="IE",
+                         digits=3,
+                         label=FALSE,
+                         ci= TRUE,
+                          boot = FALSE,
+                         level = 0.95,
+                         boot.ci.type = "perc",
+                         unite = FALSE) {
   if (boot) return(.sem_effect_boot_defined(
     model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
 

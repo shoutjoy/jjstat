@@ -66,7 +66,12 @@ sem_effect_ie <- function(model_sem,
                           effect2 = "IE",
                           label = FALSE,
                           ci = TRUE,
-  boot = FALSE, level = 0.95, boot.ci.type = "perc", digits = 3, unite = FALSE) {
+                          boot = FALSE,
+                          level = 0.95,
+                          boot.ci.type = "perc",
+                          digits = 3,
+                          unite = FALSE) {
+
   if (boot) return(.sem_effect_boot_defined(
     model_sem, c(effect1, effect2), level, boot.ci.type, digits, unite))
 
