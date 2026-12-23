@@ -2,60 +2,295 @@
 % Please edit documentation in R/lpa.R
 \name{lpa}
 \alias{lpa}
-\title{Latent Profile Analysis (LPA) Function}
+\title{Latent Profile Analysis and Publication Report}
 \usage{
 lpa(
   df,
   profile = 4,
-  model = c("EII", "VII", "EEI", "VEI", "EVI", "VVI", "EEE", "EVE", "VEE", "VVE", "EEV",
-    "VEV", "EVV", "VVV"),
+  model = "EEE",
   seed = 123,
   size_axis = 14,
   size_strip = 14,
   name_strip = NULL,
-  md = FALSE
+  md = FALSE,
+  web = FALSE,
+  file = NULL,
+  jjstat_plot = FALSE,
+  plot = TRUE,
+  width = 12,
+  height = 7,
+  raw_ylim = NULL,
+  std_ylim = NULL,
+  bw = FALSE,
+  errorbar = c("none", "sd", "se"),
+  digits = 3,
+  fit_scale = c("standardized", "raw"),
+  ...,
+  open_browser = TRUE,
+  browser = NULL,
+  md_file = NULL,
+  font_family = NULL,
+  labels = NULL,
+  y_limits = NULL,
+  line_types = NULL,
+  line_colors = NULL,
+  aux_data = NULL,
+  cov_analysis = FALSE,
+  outcomes = NULL,
+  covariates = NULL,
+  alpha = 0.05,
+  bch_tolerance = 1e-08,
+  csv_file = NULL,
+  image_dpi = 300,
+  plot_margin = NULL,
+  web_editor = TRUE,
+  labels_on = TRUE,
+  bch_mean_vars = NULL,
+  lpa_var = NULL,
+  covariate_labels = NULL
 )
 }
 \arguments{
-\item{df}{Data frame containing the numeric variables for LPA.}
+\item{df}{Data frame or matrix. If lpa_var is NULL, every column is an
+LPA indicator (legacy behaviour). Otherwise df may contain mixed-type
+indicators and external variables, in their original participant order.}
 
-\item{profile}{Integer specifying the number of profiles (clusters). Default is 4.}
+\item{profile}{Positive integer number of profiles.}
 
-\item{model}{Character vector specifying the covariance model to use in the analysis.
-Options include "EII", "VII", "EEI", "VEI", "EVI", "VVI", "EEE", "EVE", "VEE", "VVE",
-"EEV", "VEV", "EVV", "VVV". Default is "EEE".}
+\item{model}{Covariance model; defaults to EEE.}
 
-\item{seed}{Integer for setting the random seed for reproducibility. Default is 123.}
+\item{seed}{Random seed; caller RNG state is restored.}
 
-\item{size_axis}{Numeric value specifying the size of the axis text in plots. Default is 14.}
+\item{size_axis, size_strip}{Axis and facet label font sizes.}
 
-\item{size_strip}{Numeric value specifying the size of the strip text in plots. Default is 14.}
+\item{name_strip}{Optional profile names in original component order.}
 
-\item{name_strip}{Optional vector of names for customizing profile strip labels.}
+\item{md}{Logical; return combined_data as a Markdown table.}
 
-\item{md}{Logical indicating whether to convert the combined data to markdown format. Default is FALSE.}
+\item{web}{Logical; save an HTML report and open the external browser.}
+
+\item{file}{HTML file path; NULL creates a temporary file.}
+
+\item{jjstat_plot}{Logical; additionally call legacy jjstat plotting.}
+
+\item{plot}{Logical; display the combined plot.}
+
+\item{width, height}{Report plot dimensions in inches.}
+
+\item{raw_ylim, std_ylim}{Optional two-element display limits.}
+
+\item{bw}{Logical; grayscale fills.}
+
+\item{errorbar}{Error bars: none, sd or se (descriptive).}
+
+\item{digits}{Decimal places in publication table.}
+
+\item{fit_scale}{Fit on standardized (default) or raw indicators.}
+
+\item{...}{Additional arguments to jjstat::lpa_profile_plot.}
+
+\item{open_browser}{Logical; open the report after saving (default TRUE).}
+
+\item{browser}{Optional browser executable passed to utils::browseURL.}
+
+\item{md_file}{Optional Markdown output path; defaults to the HTML basename.}
+
+\item{font_family}{Plot font; NULL uses Malgun Gothic on Windows and sans elsewhere.}
+
+\item{labels}{Named indicator-label mapping for line and bar plots.}
+
+\item{y_limits}{Optional y-axis limits for the component-mean line plot.}
+
+\item{line_types, line_colors}{Optional component-specific line types and colors.}
+
+\item{aux_data}{Optional additional row-aligned auxiliary data. With
+lpa_var set, non-indicator df columns are collected automatically; this
+argument can still add more columns. All overlapping columns must agree
+and the number/order of participants must match. Omit confidential fields
+before calling lpa() because the full data are embedded in web reports.}
+
+\item{cov_analysis}{Logical; perform signed BCH ANCOVA and regression.}
+
+\item{outcomes}{Character names of continuous distal outcomes in df or aux_data.}
+
+\item{covariates}{Character names of covariates in df or aux_data.}
+
+\item{alpha}{Confidence interval significance level (default .05).}
+
+\item{bch_tolerance}{Minimum reciprocal condition number for BCH inversion.}
+
+\item{csv_file}{Optional CSV path; with web=TRUE defaults to the HTML basename
+plus _BCH.csv.}
+
+\item{image_dpi}{Resolution of original PNG images in the report (default 300).}
+
+\item{plot_margin}{Optional numeric vector of top, right, bottom, left
+ggplot plot margins in points. Browser white-space controls are independent.}
+
+\item{web_editor}{Logical; add three interactive SVG chart editors and a combined chart to the
+offline HTML report, using the numeric means and descriptive SD/SE.
+All editable charts have mouse resize handles linked to physical output size.
+Browser colour/monochrome controls work on each chart and all charts.
+Original R images can be desaturated without changing the original PNG.
+Web reports always retain colour sources for reversible monochrome display.
+IndexedDB stores display settings; HTML exports embed a portable snapshot.
+Web covariates: modal multinomial logistic regression or conditional ML 3-step
+with a fixed classification error matrix. Non-indicator df columns and
+aux_data supply external variables. Missing covariates are excluded from
+each regression, not the original LPA. Factor, character and logical
+variables default to categorical; numeric variables with more than ten
+observed unique values default to continuous, with editable types.
+ML 3-step SEs are conditional on the first-stage model and error matrix.
+Large PNG outputs may use a lower effective DPI; SVG preserves vector sizes.
+Browser regression is independent of cov_analysis, which controls BCH ANCOVA.
+Each of the four covariate plots includes its underlying data table and
+Word/Excel/Markdown copy and full-precision CSV download buttons.
+The browser also constructs a local, deterministic APA-style Korean report
+with methods, coefficients, ORs, predicted probabilities and differences.
+The report distinguishes modal assignment and conditional ML 3-step.
+It does not perform global likelihood-ratio tests or inferential tests of
+prediction differences. Reports can be copied or downloaded as Markdown
+or standalone HTML without invoking a generative AI model.
+Web workflow is inspired by https://github.com/shoutjoy/stat_studio.
+ML 3-step: Vermunt, J. K. (2010). Latent class modeling with covariates:
+Two improved three-step approaches. Political Analysis, 18(4), 450-469.
+https://doi.org/10.1093/pan/mpq025}
+
+\item{labels_on}{Logical; initially show supplied labels rather than codes.
+Labels are retained for the web editor even when this is FALSE.
+In HTML, profile names edited in the publication table are synchronized
+with the web charts, combined table, frequency table and classification
+viewer. Original R plots and R objects stay unchanged. Export the edited
+names as name_strip R code to regenerate the R plots if desired.}
+
+\item{bch_mean_vars}{Character vector of additional numeric variables for
+descriptive signed BCH weighted means. Defaults to indicators and specified
+outcomes. Indicators are always included; the same row order is required.}
+
+\item{lpa_var}{NULL (default) uses all df columns as indicators. A character
+vector selects exact names, or an inclusive column range such as
+"SUN::GFA" (both endpoints must exist, in the input column order).
+A numeric vector selects positive 1-based column positions, e.g. 88:94.
+Selection order is respected; repeated, unknown or out-of-range columns
+are errors. Only selected indicators must be finite numeric columns.
+All unselected df columns are retained as row-aligned auxiliary data.}
+
+\item{covariate_labels}{Optional named character vector of manuscript labels
+for external variables, e.g. c(parent_age_birth_grp = "Parent age at birth").
+Labels can also be edited in the browser's automatic APA report.}
 }
 \value{
-A list containing:
-  \item{summary_table}{Data frame with raw means, frequencies, and proportions for each profile.}
-  \item{scaled_summary_table}{Data frame with standardized means, frequencies, and proportions for each profile.}
-  \item{profile_frequencies}{Data frame with profile frequencies and proportions.}
-  \item{combined_data}{Combined data in either raw or markdown format.}
-  \item{mclust_object}{Summary of the Mclust object from the analysis.}
-  \item{raw_plot}{Plot of raw scores by profile.}
-  \item{scaled_plot}{Plot of standardized scores by profile.}
-  \item{combined_plot}{Combined plot of raw and standardized scores.}
+List containing original outputs plus profile_table, fit,
+  classification, posterior, posterior_mean, plot_data, jjstat_result,
+  jjstat_graph, html_file and markdown_file, plus line_plot,
+  estimated_means_raw, BCH diagnostic objects, bch_data, profile_bch_table, profile_bch_wide_table,
+  bch_means_raw and bch_means_std (profiles in rows, variables in columns),
+  bch_proportion_change, bch_profile_change, bch_comparison_data,
+  bch_comparison_report, bch_comparison_plot, bch_comparison_raw_plot,
+  and bch_proportion_plot. The web report adds a BCH comparison directly
+  below the wide publication table: signed weight mass / N, percentage-point
+  differences, standardized score ranges and deterministic interpretation.
+  Comparison graphs support before/after/overlay with fixed common axes,
+  monochrome, five resize handles, SVG/PNG, table copy/CSV and saved settings.
+  BCH comparison is descriptive, not an inferential test of profile stability.
+  cov_results and csv_file. Also returns lpa_var (selected names), lpa_data,
+  covariate_data (all external columns), covariate_info (suggested types,
+  observed unique/missing counts, source and eligibility), categorical_vars
+  and continuous_vars (eligible candidates by suggested type).
+  The report includes all original rows and original df column order.
+  The BCH ANCOVA is a continuous-outcome common-slope linear model
+  with signed weights and individual-level sandwich covariance.
+  Inference is conditional on estimated classification weights;
+  it does not incorporate first-stage uncertainty.
+  With web = TRUE, both UTF-8 files are saved and the HTML report opens
+  in an external browser. HTML contains table copy tools, image resize
+  handles and HTML/Markdown downloads, including embedded images.
+  Markdown image display requires a renderer that allows inline HTML
+  and data URI images.
 }
 \description{
-This function performs latent profile analysis (LPA) using the `mclust` package, creates visualizations,
-and returns summary statistics and plots.
+Fits a Gaussian mixture model using mclust and produces descriptive
+profile tables, plots and an optional self-contained HTML report.
+}
+\details{
+Both score summaries use the same modal classification.
+In the combined web chart, each raw/standardized panel can be resized
+independently with its own width/height (cm) or five mouse handles.
+Independent dimensions are re-rendered at the original text size; the
+overall canvas expands as needed to prevent clipping. Panel settings are
+saved with the web report and reflected in SVG and PNG exports.
+  Standardization uses the full sample. Error bars do not account for
+  classification uncertainty. Legacy jjstat plots independently refit.
 }
 \examples{
 \dontrun{
-data <- mtcars[, c("mpg", "disp", "hp", "drat", "wt")]
-result <- lpa(data, profile = 3, model = "EEE", seed = 123)
-result$raw_plot
-result$scaled_plot
-result$combined_data
+res <- lpa(iris[, 1:4], profile = 3, model = "EEE")
+res$profile_table
+res$combined_plot
+lpa(iris[, 1:4], profile = 3, web = TRUE, bw = TRUE)
+# Select indicators from a full mixed-type data frame. Species is external.
+res1 <- lpa(iris, lpa_var = "Sepal.Length::Petal.Width", profile = 3,
+            model = "EEE", web = TRUE)
+res2 <- lpa(iris, lpa_var = c("Sepal.Length", "Sepal.Width",
+                             "Petal.Length", "Petal.Width"), profile = 3)
+res3 <- lpa(iris, lpa_var = 1:4, profile = 3)
+res1$lpa_var
+res1$covariate_info
+res1$covariate_data
+# Nonconsecutive selection and mixed-type auto-collection:
+res4 <- lpa(mtcars, lpa_var = c(1, 3, 4, 6), profile = 3, model = "EEE")
+# Save both reports without opening a browser
+res <- lpa(iris[, 1:4], profile = 3, web = TRUE,
+           file = "iris_LPA.html", open_browser = FALSE, plot = FALSE)
+res$html_file
+res$markdown_file
+res$bch_data
+res$bch$summary
+res$line_plot
+# Simulated distal outcome and covariate for illustration
+set.seed(123)
+aux <- data.frame(age = rnorm(nrow(iris), 40, 5),
+                  outcome = rnorm(nrow(iris), 10, 2))
+adjusted <- lpa(iris[, 1:4], profile = 3, aux_data = aux,
+  cov_analysis = TRUE, outcomes = "outcome", covariates = "age",
+  web = TRUE, plot = FALSE, open_browser = FALSE)
+adjusted$cov_results$outcome
+lpa(iris[, 1:4], profile = 3, name_strip = c("A", "B", "C"),
+    errorbar = "se", fit_scale = "raw", md = TRUE)
+# Interactive publication figures with editable indicator names.
+iris_labels <- c(Sepal.Length = "Sepal length", Sepal.Width = "Sepal width",
+                 Petal.Length = "Petal length", Petal.Width = "Petal width")
+report <- lpa(iris[, 1:4], profile = 3, model = "EEE", web = TRUE,
+              web_editor = TRUE, labels = iris_labels, labels_on = TRUE,
+              image_dpi = 300, plot = FALSE, open_browser = FALSE)
+report$html_file
+report$profile_bch_table
+report$profile_bch_wide_table
+report$bch_proportion_change
+report$bch_profile_change
+report$bch_comparison_data
+cat(report$bch_comparison_report)
+report$bch_comparison_plot
+report$bch_comparison_raw_plot
+report$bch_proportion_plot
+# Pass row-aligned external variables for browser covariate analysis:
+# report <- lpa(iris[, 1:4], profile = 3, model = "EEE",
+#               aux_data = iris["Species"], web = TRUE, bw = TRUE)
+report$bch_means_raw
+report$bch_means_std
+# Start with original variable codes; turn the labels on in the editor.
+lpa(iris[, 1:4], profile = 3, web = TRUE, labels = iris_labels,
+    labels_on = FALSE, bw = TRUE, plot = FALSE)
 }
+}
+\references{
+Scrucca, L., Fop, M., Murphy, T. B., & Raftery, A. E. (2016).
+  mclust 5: Clustering, classification and density estimation using Gaussian
+  finite mixture models. The R Journal, 8(1), 289-317.
+  https://doi.org/10.32614/RJ-2016-021
+
+Asparouhov, T., & Muthen, B. (2021). Auxiliary variables in
+  mixture modeling: Using the BCH method in Mplus to estimate a distal
+  outcome model and an arbitrary secondary model. Mplus Web Notes 21.
+  https://www.statmodel.com/examples/webnotes/webnote21.pdf
 }

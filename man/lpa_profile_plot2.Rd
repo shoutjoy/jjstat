@@ -2,32 +2,103 @@
 % Please edit documentation in R/lpa_profile_plot2.R
 \name{lpa_profile_plot2}
 \alias{lpa_profile_plot2}
-\title{profile_plot2 Brargrahp}
+\title{Latent Profile Analysis Bar Plot Using Mclust}
 \usage{
-lpa_profile_plot2(data, n_profiles = 3, model_name = NULL, view = "pair")
+lpa_profile_plot2(
+  data,
+  n_profiles = 3,
+  model_name = NULL,
+  view = "pair",
+  standardize = FALSE,
+  na.rm = TRUE,
+  plot = TRUE,
+  base_size = 12,
+  ...
+)
 }
 \arguments{
-\item{data}{data}
+\item{data}{Numeric data.frame or matrix containing LPA indicators.}
 
-\item{n_profiles}{profiles number}
+\item{n_profiles}{Integer. Number of latent profiles.}
 
-\item{model_name}{"EEE","EEI", "VVV","VVI",}
+\item{model_name}{Character. Mclust covariance model, such as
+"EEE", "EEI", "VVV", or "VVI". NULL selects the best model by BIC.}
 
-\item{view}{each, pair}
+\item{view}{Character. "pair" or "each".}
+
+\item{standardize}{Logical. If TRUE, estimate the model using
+standardized indicators. Default is FALSE.}
+
+\item{na.rm}{Logical. If TRUE, remove incomplete observations.}
+
+\item{plot}{Logical. If TRUE, display the plots.}
+
+\item{base_size}{Numeric. Base font size.}
+
+\item{...}{Additional arguments passed to mclust::Mclust().}
 }
 \value{
-plot
+A list containing:
+\describe{
+  \item{std}{Standardized profile means.}
+  \item{est}{Raw profile means.}
+  \item{graph}{Combined plot object.}
+  \item{raw_plot}{Raw score ggplot object.}
+  \item{std_plot}{Standardized score ggplot object.}
+  \item{fit}{Fitted Mclust model.}
+  \item{classification}{Profile membership.}
+  \item{probability}{Posterior membership probabilities.}
+  \item{profile_size}{Profile frequencies and proportions.}
+  \item{row_index}{Indices of observations used in estimation.}
+}
 }
 \description{
-profile_plot2 Brargrahp
+Estimates a Gaussian mixture model using mclust and visualizes
+the estimated profile means in raw and standardized scores.
+Both scores are derived from the same fitted model to ensure
+consistency of profile membership.
+}
+\details{
+The model is estimated only once. Raw and standardized profile
+means are obtained through linear transformation using the
+overall sample means and standard deviations.
 }
 \examples{
-
 \dontrun{
+# Example 1: Four profiles with VVV
+lpa_profile_plot2(iris[, -5], 4, "VVV")
 
-iris[,-5] \%>\%profile_plot2(n_profiles = 4, model_name = "EEE")
+# Example 2: Three profiles with EEE
+lpa_profile_plot2(iris[, -5], 3, "EEE")
 
+# Example 3: Standardized indicators
+lpa_profile_plot2(
+  iris[, -5], 3, "VVV",
+  standardize = TRUE
+)
+
+# Example 4: Return individual plots
+res <- lpa_profile_plot2(
+  iris[, -5], 3, "VVV",
+  view = "each", plot = FALSE
+)
+res$raw_plot
+res$std_plot
+
+# Example 5: Extract profile means and sizes
+res$std
+res$est
+res$profile_size
+
+# Example 6: Pipe operator
+iris[, -5] |>
+  lpa_profile_plot2(3, "EEE")
 }
-
-
+}
+\references{
+Scrucca, L., Fop, M., Murphy, T. B., & Raftery, A. E. (2016).
+mclust 5: Clustering, classification and density estimation
+using Gaussian finite mixture models.
+The R Journal, 8(1), 289-317.
+doi:10.32614/RJ-2016-021
 }

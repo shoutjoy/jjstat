@@ -2,7 +2,7 @@
 % Please edit documentation in R/lpa_explore_modelfit.R
 \name{lpa_explore_modelfit}
 \alias{lpa_explore_modelfit}
-\title{lpa_explore_modelfit}
+\title{Explore Gaussian mixture models for latent profile analysis}
 \usage{
 lpa_explore_modelfit(
   df,
@@ -11,45 +11,85 @@ lpa_explore_modelfit(
   chk = FALSE,
   basic = FALSE,
   set_n_profile = NULL,
-  na2zero = TRUE
+  na2zero = FALSE,
+  research_profile_N = 4,
+  digits = 3,
+  output = c("all", "table", "summary", "ranking"),
+  web = FALSE,
+  verbose = TRUE,
+  raw = FALSE,
+  ...
 )
 }
 \arguments{
-\item{df}{data}
+\item{df}{Numeric data frame or matrix without missing or infinite values.}
 
-\item{n_profiles_range}{1:9}
+\item{n_profiles_range}{Positive integer vector of candidate profile counts.}
 
-\item{modelNames}{"EEV", "EEI", "EEE", "EII", "VVI", "VII", "VVV"}
+\item{modelNames}{Character vector of mclust covariance models.}
 
-\item{chk}{default FALSE, TRUE show}
+\item{chk}{Logical; mark the best profile count within each covariance model.}
 
-\item{basic}{select EII, EEE, VII, EEI}
+\item{basic}{Logical; restrict candidates to EII, EEE, VII and EEI.}
 
-\item{set_n_profile}{default select row number then result show}
+\item{set_n_profile}{Deprecated alias overriding research_profile_N when supplied.}
 
-\item{na2zero}{na2zero is NA data to 0}
+\item{na2zero}{Logical; replace missing BIC values with zero for display only.}
+
+\item{research_profile_N}{Positive integer specifying the research profile count.}
+
+\item{digits}{Number of decimal places for displayed results (0 to 15).}
+
+\item{output}{Return all results, table, summary, or ranking.}
+
+\item{web}{Logical; generate and open a standalone interactive HTML dashboard.}
+
+\item{verbose}{Logical; print model selection summary.}
+
+\item{raw}{Logical; FALSE uses conventional BIC, TRUE uses original mclust BIC.}
+
+\item{...}{Additional arguments passed to mclust::mclustBIC().}
 }
 \value{
-data
+A tibble or a list containing table, summary, ranking, best_model,
+  research_model, bic, raw and html_file. The bic object always preserves
+  original mclust values for reuse. Selection uses unrounded BIC values.
 }
 \description{
-lpa_explore_modelfit
+By default uses conventional BIC (-mclust BIC), where smaller is better.
+Set raw = TRUE to use original mclust BIC, where larger is better.
+Optionally opens an interactive, self-contained HTML dashboard with
+model-selection summary, raw BIC switching, ranking pagination, original
+mclust output, fullscreen chart size, font, axis-number, line and point controls, and selectable multi-panel BIC
+figures with a shared, adjustable Y-axis, plot-height controls, and PNG/SVG downloads.
+Markdown reports embed all rendered graphs as self-contained HTML images.
+No additional fits, Shiny, internet connection or JS dependencies are required.
 }
 \examples{
-
 \dontrun{
-
-df <- select(iris, -Species)
-lpa_explore_modelfit(df, 1:4)
-#' lpa_explore_modelfit(df, 1:9)
-lpa_explore_modelfit(pwjlpa,1:4, basic=TRUE)
-lpa_explore_modelfit(pwjlpa,1:4, basic=TRUE, set_n_profile=4)
-lpa_explore_modelfit(pwjlpa,1:6, basic=TRUE)
-
-lpa_explore_modelfit(pwjlpa,1:6, basic=FALSE)
-lpa_explore_modelfit(pwjlpa,1:10, basic=TRUE, set_n_profile=4)
-lpa_explore_modelfit(pwjlpa,1:10, basic=TRUE, set_n_profile=4, chk=TRUE)
-
+x <- iris[, 1:4]
+res <- lpa_explore_modelfit(x, 1:6, research_profile_N = 4)
+res$table
+res$summary
+res$ranking
+lpa_explore_modelfit(x, 1:5, output = "table")
+lpa_explore_modelfit(x, 1:5, chk = TRUE, basic = TRUE)
+lpa_explore_modelfit(x, 1:5, raw = TRUE)
+lpa_explore_modelfit(x, 1:5, raw = FALSE, web = TRUE)
+res <- lpa_explore_modelfit(
+  x, 1:6, research_profile_N = 4, web = TRUE,
+  modelNames = c("EEI", "VVI", "EEE", "VVV")
+)
+utils::browseURL(res$html_file)
+# Browser switches raw without changing the R result object.
+# Raw mclust BIC stays available for subsequent Mclust fitting:
+print(res$bic)
+# No need to rerun lpa_BIC_plot() to visualize these results.
 }
-
+}
+\references{
+Scrucca, L., Fop, M., Murphy, T. B., & Raftery, A. E. (2016).
+  mclust 5: Clustering, classification and density estimation using Gaussian
+  finite mixture models. The R Journal, 8(1), 289-317.
+  \doi{10.32614/RJ-2016-021}
 }
